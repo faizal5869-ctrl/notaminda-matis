@@ -357,8 +357,8 @@
         </div>
       </div>
 
-      <div id="mindmapContainer" class="rounded-xl border border-slate-200 bg-slate-50 p-3 overflow-x-auto">
-        <svg id="mindmapSvg" viewBox="0 0 920 420" class="w-full h-auto min-w-[600px]" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="mindmapContainer" class="rounded-xl border border-slate-200 bg-amber-50/40 p-3 flex justify-center overflow-x-auto">
+        <svg id="mindmapSvg" viewBox="0 0 1000 940" class="w-full max-w-[760px] h-auto rounded-2xl shadow-xs" xmlns="http://www.w3.org/2000/svg"></svg>
       </div>
 
       <div id="storyContainer" class="hidden rounded-xl border border-slate-200 bg-slate-100 p-4 flex justify-center">
@@ -800,67 +800,188 @@
         return clean.length > maxLen ? clean.slice(0, maxLen - 1) + '…' : clean;
       }
 
+      function splitShortBullets(rawText, fallbackList) {
+        const clean = String(rawText || '').trim();
+        if (!clean) return fallbackList;
+        const chunks = clean
+          .split(/[\n.;•]+/)
+          .map((s) => s.replace(/^[-*\d.)\s]+/, '').trim())
+          .filter((s) => s.length > 2);
+        if (!chunks.length) return fallbackList;
+        const out = chunks.slice(0, 3).map((s) => clipText(s, 34));
+        while (out.length < 3 && fallbackList[out.length]) out.push(fallbackList[out.length]);
+        return out;
+      }
+
       function renderMindMap() {
         const svg = el('mindmapSvg');
+        if (!svg) return;
         const isLec = state.docMode === 'lecture';
-        const title = clipText(el('metaTitle').value || (isLec ? 'Nota Ceramah' : 'Minit Mesyuarat'), 30);
+        const isDark = state.visualTheme === 'dark';
+        const lh = state.letterhead;
+
+        const title = clipText(el('metaTitle').value.trim() || (isLec ? 'Nota Ceramah & Kuliah' : 'Minit Mesyuarat Rasmi'), 44);
         const dateVal = el('metaDate').value || todayIso;
+        const chairVal = clipText(el('metaChair').value.trim(), 28);
+        const subMeta = [dateVal, chairVal || (lh.orgName ? clipText(lh.orgName, 34) : 'NotaMinda AI')].filter(Boolean).join(' · ');
 
-        const validDecisions = state.decisions.filter((d) => d.agenda || d.decision || d.action).slice(0, 4);
-        const validArising = state.arising.filter((a) => a.item || a.status).slice(0, 3);
+        // Build 4 quadrant data clusters (each with 3 concise satellite bubbles)
+        const q1Bubbles = splitShortBullets(
+          (el('secChairSpeech').value || '') + '\n' + (el('secConfirmPrev').value || ''),
+          isLec ? ['Ringkasan utama', 'Tema & objektif', 'Fokus penyampaian'] : ['Ucapan aluan', 'Pengesahan minit', 'Hala tuju sesi']
+        );
 
-        const leftNodes = validArising.length
-          ? validArising.map((a, i) => ({
-              title: (isLec ? 'Rujukan ' : 'Berbangkit ') + (i + 1),
-              sub: clipText(a.item || a.status, 28)
-            }))
-          : [{ title: isLec ? 'Dalil & Rujukan' : 'Perkara Berbangkit', sub: 'Belum diisi' }];
+        const validArising = state.arising.filter((a) => a.item || a.status);
+        const q2Bubbles = validArising.length
+          ? validArising.slice(0, 3).map((a) => clipText(a.item || a.status, 34))
+          : (isLec ? ['Dalil al-Quran / Hadis', 'Petikan rujukan', 'Huraian ringkas'] : ['Isu minit lalu', 'Status tindakan', 'Maklum balas']);
+        while (q2Bubbles.length < 3) q2Bubbles.push(isLec ? 'Rujukan tambahan' : 'Dalam perhatian');
 
-        const rightNodes = validDecisions.length
-          ? validDecisions.map((d, i) => ({
-              title: clipText(d.agenda || ('Keputusan ' + (i + 1)), 24),
-              sub: clipText((d.decision || '') + (d.action ? ' · ' + d.action : ''), 32) || 'Tiada catatan'
-            }))
-          : [{ title: isLec ? 'Isi Penting & Pengajaran' : 'Keputusan & Tindakan', sub: isLec ? 'Jana nota atau isi jadual' : 'Jana minit atau isi jadual' }];
+        const validDec = state.decisions.filter((d) => d.agenda || d.decision);
+        const q3Bubbles = validDec.length
+          ? validDec.slice(0, 3).map((d) => clipText(d.agenda || d.decision, 34))
+          : (isLec ? ['Isi penting pertama', 'Huraian subtopik', 'Poin utama kuliah'] : ['Agenda utama', 'Keputusan bersama', 'Ketetapan rasmi']);
+        while (q3Bubbles.length < 3) q3Bubbles.push(isLec ? 'Huraian lanjutan' : 'Perbincangan lanjut');
 
-        const cx = 460;
-        const cy = 210;
-        let parts = [];
-        parts.push('<rect x="0" y="0" width="920" height="420" rx="16" fill="#f8faf9"/>');
+        const validAct = state.decisions.filter((d) => d.action && d.action !== 'Makluman').map((d) => clipText(d.action, 34));
+        const closingPts = splitShortBullets(el('secClosing').value, []);
+        const q4Bubbles = validAct.concat(closingPts).slice(0, 3);
+        const q4Def = isLec ? ['Amalan harian', 'Pengajaran utama', 'Kesimpulan penutup'] : ['Tindakan PIC', 'Tarikh akhir', 'Penangguhan'];
+        while (q4Bubbles.length < 3) q4Bubbles.push(q4Def[q4Bubbles.length]);
 
-        // Left branches (Perkara Berbangkit)
-        const leftGap = 320 / Math.max(leftNodes.length, 1);
-        leftNodes.forEach((n, idx) => {
-          const y = 65 + idx * leftGap + (leftGap - 64) / 2;
-          const x = 32;
-          const bw = 240;
-          const bh = 64;
-          parts.push('<path d="M ' + (cx - 108) + ' ' + cy + ' C ' + (cx - 165) + ' ' + cy + ', ' + (x + bw + 55) + ' ' + (y + bh / 2) + ', ' + (x + bw) + ' ' + (y + bh / 2) + '" fill="none" stroke="#d97706" stroke-width="2.2" opacity="0.7"/>');
-          parts.push('<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.4"/>');
-          parts.push('<text x="' + (x + 14) + '" y="' + (y + 24) + '" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#92400e">' + escXml(n.title) + '</text>');
-          parts.push('<text x="' + (x + 14) + '" y="' + (y + 44) + '" font-family="Inter,sans-serif" font-size="11" fill="#78350f">' + escXml(n.sub) + '</text>');
+        const bgStart = isDark ? '#0f172a' : '#fffdf7';
+        const bgEnd = isDark ? '#1e293b' : '#f8f3e6';
+        const titleColor = isDark ? '#f8fafc' : '#334155';
+        const subColor = isDark ? '#94a3b8' : '#64748b';
+        const bubbleText = isDark ? '#f8fafc' : '#1e293b';
+
+        // 4 quadrant palette inspired by the user's radial infographic reference
+        const quads = [
+          {
+            // Top-Left: Blue
+            cx: 265, cy: 335,
+            stroke: '#3b82f6', fill: isDark ? '#1e3a5f' : '#dbeafe', ring: '#60a5fa',
+            label: isLec ? ['RINGKASAN', '& TEMA'] : ['UCAPAN', '& MINIT LALU'],
+            icon: '<path d="M-12,-14 h18 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-18 z M-12,-6 h22 M-5,-14 v26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+            ribbonA: 'M 460 440 C 460 355, 420 335, 345 335',
+            ribbonB: 'M 405 500 C 315 500, 265 465, 265 415',
+            sats: [
+              { x: 132, y: 205, text: q1Bubbles[0] },
+              { x: 88,  y: 335, text: q1Bubbles[1] },
+              { x: 132, y: 465, text: q1Bubbles[2] }
+            ]
+          },
+          {
+            // Top-Right: Orange
+            cx: 735, cy: 335,
+            stroke: '#f97316', fill: isDark ? '#431407' : '#ffedd5', ring: '#fb923c',
+            label: isLec ? ['DALIL', '& RUJUKAN'] : ['PERKARA', 'BERBANGKIT'],
+            icon: '<circle cx="-3" cy="-3" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><line x1="5" y1="5" x2="13" y2="13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+            ribbonA: 'M 540 440 C 540 355, 580 335, 655 335',
+            ribbonB: 'M 595 500 C 685 500, 735 465, 735 415',
+            sats: [
+              { x: 868, y: 205, text: q2Bubbles[0] },
+              { x: 912, y: 335, text: q2Bubbles[1] },
+              { x: 868, y: 465, text: q2Bubbles[2] }
+            ]
+          },
+          {
+            // Bottom-Left: Purple
+            cx: 265, cy: 715,
+            stroke: '#a855f7', fill: isDark ? '#3b0764' : '#f3e8ff', ring: '#c084fc',
+            label: isLec ? ['ISI-ISI', 'PENTING'] : ['KEPUTUSAN', 'MESYUARAT'],
+            icon: '<circle cx="0" cy="-7" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M-11,10 c0,-6 5,-9 11,-9 s11,3 11,9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="-12" cy="-3" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="-3" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+            ribbonA: 'M 405 560 C 315 560, 265 595, 265 635',
+            ribbonB: 'M 460 620 C 460 700, 420 715, 345 715',
+            sats: [
+              { x: 132, y: 585, text: q3Bubbles[0] },
+              { x: 88,  y: 715, text: q3Bubbles[1] },
+              { x: 132, y: 845, text: q3Bubbles[2] }
+            ]
+          },
+          {
+            // Bottom-Right: Gold/Amber
+            cx: 735, cy: 715,
+            stroke: '#eab308', fill: isDark ? '#422006' : '#fef9c3', ring: '#facc15',
+            label: isLec ? ['PENGAJARAN', '& APLIKASI'] : ['LAJUR', 'TINDAKAN'],
+            icon: '<rect x="-11" y="-13" width="22" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><line x1="-6" y1="-5" x2="6" y2="-5" stroke="currentColor" stroke-width="2"/><line x1="-6" y1="1" x2="6" y2="1" stroke="currentColor" stroke-width="2"/><line x1="-6" y1="7" x2="2" y2="7" stroke="currentColor" stroke-width="2"/>',
+            ribbonA: 'M 595 560 C 685 560, 735 595, 735 635',
+            ribbonB: 'M 540 620 C 540 700, 580 715, 655 715',
+            sats: [
+              { x: 868, y: 585, text: q4Bubbles[0] },
+              { x: 912, y: 715, text: q4Bubbles[1] },
+              { x: 868, y: 845, text: q4Bubbles[2] }
+            ]
+          }
+        ];
+
+        let p = [];
+        p.push('<defs>');
+        p.push('<radialGradient id="mmBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="' + bgStart + '"/><stop offset="100%" stop-color="' + bgEnd + '"/></radialGradient>');
+        p.push('<filter id="mmShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.12"/></filter>');
+        p.push('</defs>');
+
+        // Background
+        p.push('<rect x="0" y="0" width="1000" height="940" rx="24" fill="url(#mmBg)"/>');
+
+        // Header with optional MATIS Logo + Title
+        if (lh.logoDataUrl && lh.logoDataUrl.startsWith('data:image/')) {
+          p.push('<image href="' + lh.logoDataUrl + '" x="42" y="24" width="54" height="64" preserveAspectRatio="xMidYMid meet"/>');
+        }
+        p.push('<text x="500" y="64" text-anchor="middle" font-family="Inter,sans-serif" font-size="30" font-weight="700" fill="' + titleColor + '">' + escXml(title) + '</text>');
+        p.push('<text x="500" y="94" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="500" fill="' + subColor + '">' + escXml(subMeta) + '</text>');
+
+        // Draw Ribbons & Satellite Connector Lines first (underneath nodes)
+        quads.forEach((q) => {
+          p.push('<path d="' + q.ribbonA + '" fill="none" stroke="' + q.stroke + '" stroke-width="18" stroke-linecap="round" opacity="0.88"/>');
+          p.push('<path d="' + q.ribbonB + '" fill="none" stroke="' + q.stroke + '" stroke-width="18" stroke-linecap="round" opacity="0.88"/>');
+          q.sats.forEach((s) => {
+            p.push('<line x1="' + q.cx + '" y1="' + q.cy + '" x2="' + s.x + '" y2="' + s.y + '" stroke="' + q.stroke + '" stroke-width="3.2" opacity="0.75"/>');
+          });
         });
 
-        // Right branches (Keputusan & Tindakan)
-        const rightGap = 340 / Math.max(rightNodes.length, 1);
-        rightNodes.forEach((n, idx) => {
-          const y = 45 + idx * rightGap + (rightGap - 64) / 2;
-          const x = 638;
-          const bw = 250;
-          const bh = 64;
-          parts.push('<path d="M ' + (cx + 108) + ' ' + cy + ' C ' + (cx + 165) + ' ' + cy + ', ' + (x - 55) + ' ' + (y + bh / 2) + ', ' + x + ' ' + (y + bh / 2) + '" fill="none" stroke="#047857" stroke-width="2.2" opacity="0.75"/>');
-          parts.push('<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.4"/>');
-          parts.push('<text x="' + (x + 14) + '" y="' + (y + 24) + '" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#065f46">' + escXml(n.title) + '</text>');
-          parts.push('<text x="' + (x + 14) + '" y="' + (y + 44) + '" font-family="Inter,sans-serif" font-size="11" fill="#047857">' + escXml(n.sub) + '</text>');
+        // Draw Satellite Circles
+        quads.forEach((q) => {
+          q.sats.forEach((s) => {
+            p.push('<circle cx="' + s.x + '" cy="' + s.y + '" r="58" fill="' + q.fill + '" stroke="' + q.stroke + '" stroke-width="3.2" filter="url(#mmShadow)"/>');
+            const lines = wrapLines(s.text, 13, 3);
+            const startY = s.y - ((lines.length - 1) * 14) / 2 + 4;
+            lines.forEach((ln, li) => {
+              p.push('<text x="' + s.x + '" y="' + (startY + li * 15) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="' + bubbleText + '">' + escXml(ln) + '</text>');
+            });
+          });
         });
 
-        // Center Root Node
-        parts.push('<rect x="' + (cx - 110) + '" y="' + (cy - 44) + '" width="220" height="88" rx="18" fill="#064e3b"/>');
-        parts.push('<text x="' + cx + '" y="' + (cy - 8) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="13.5" font-weight="700" fill="#ffffff">' + escXml(title) + '</text>');
-        parts.push('<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="#a7f3d0">' + escXml(dateVal) + ' · ' + state.attendees.filter((a) => a.status === 'Hadir').length + ' Hadir</text>');
-        parts.push('<text x="' + cx + '" y="' + (cy + 30) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" fill="#6ee7b7">NotaMinda AI</text>');
+        // Draw 4 Main Quadrant Circles
+        quads.forEach((q) => {
+          p.push('<circle cx="' + q.cx + '" cy="' + q.cy + '" r="88" fill="' + q.stroke + '" filter="url(#mmShadow)"/>');
+          p.push('<circle cx="' + q.cx + '" cy="' + q.cy + '" r="78" fill="' + q.fill + '"/>');
+          p.push('<g transform="translate(' + q.cx + ',' + (q.cy - 24) + ')" color="' + (isDark ? '#f8fafc' : '#334155') + '">' + q.icon + '</g>');
+          p.push('<text x="' + q.cx + '" y="' + (q.cy + 18) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="14.5" font-weight="700" fill="' + bubbleText + '">' + escXml(q.label[0]) + '</text>');
+          p.push('<text x="' + q.cx + '" y="' + (q.cy + 37) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="14.5" font-weight="700" fill="' + bubbleText + '">' + escXml(q.label[1]) + '</text>');
+        });
 
-        svg.innerHTML = parts.join('');
+        // Draw Center Core Topic Rounded Square
+        p.push('<rect x="398" y="428" width="204" height="204" rx="34" fill="' + (isDark ? '#1e293b' : '#fef3c7') + '" stroke="#f59e0b" stroke-width="4" filter="url(#mmShadow)"/>');
+        // Lightbulb Icon
+        p.push('<g transform="translate(500,486)" color="' + (isDark ? '#fde68a' : '#78350f') + '">' +
+          '<path d="M-12,-4 a12,12 0 1 1 24,0 c0,5 -3,8 -5,11 v4 h-14 v-4 c-2,-3 -5,-6 -5,-11 z" fill="none" stroke="currentColor" stroke-width="2.4"/>' +
+          '<line x1="-6" y1="16" x2="6" y2="16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<line x1="0" y1="-22" x2="0" y2="-27" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<line x1="-18" y1="-12" x2="-23" y2="-15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<line x1="18" y1="-12" x2="23" y2="-15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' +
+          '</g>');
+        const coreLines = wrapLines(el('metaTitle').value.trim() || (isLec ? 'TOPIK UTAMA' : 'MESYUARAT'), 15, 3);
+        const coreStartY = 542 - ((coreLines.length - 1) * 14) / 2;
+        coreLines.forEach((ln, li) => {
+          p.push('<text x="500" y="' + (coreStartY + li * 20) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="' + (isDark ? '#fef3c7' : '#451a03') + '">' + escXml(ln.toUpperCase()) + '</text>');
+        });
+        p.push('<text x="500" y="610" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="' + (isDark ? '#fbbf24' : '#92400e') + '">NotaMinda AI</text>');
+
+        // Footer
+        p.push('<text x="500" y="920" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" fill="' + subColor + '">' + escXml((lh.orgName || 'NotaMinda AI') + ' · Peta Minda Visual') + '</text>');
+
+        svg.innerHTML = p.join('');
         renderStoryCard();
       }
 
@@ -1575,8 +1696,8 @@
         const img = new Image();
         img.onload = function () {
           const canvas = document.createElement('canvas');
-          canvas.width = isStory ? 1080 : 1840;
-          canvas.height = isStory ? 1920 : 840;
+          canvas.width = isStory ? 1080 : 1600;
+          canvas.height = isStory ? 1920 : 1504;
           const ctx = canvas.getContext('2d');
           ctx.fillStyle = isStory ? '#064e3b' : '#f8faf9';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1843,8 +1964,12 @@
       el('btnModeStory').addEventListener('click', () => setVisualMode('story'));
       el('visualThemeSelect').addEventListener('change', (e) => {
         state.visualTheme = e.target.value;
-        renderStoryCard();
+        renderMindMap();
       });
+      el('secChairSpeech').addEventListener('input', renderMindMap);
+      el('secConfirmPrev').addEventListener('input', renderMindMap);
+      el('secClosing').addEventListener('input', renderMindMap);
+      el('metaChair').addEventListener('input', renderMindMap);
 
       el('btnSaveArchive').addEventListener('click', async () => {
         const rec = collectCurrentRecord();
