@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NotaMinda AI · Minit Mesyuarat Rasmi</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f7f5;
+      color: #0f172a;
+    }
+    .pulse-ring {
+      animation: pulseRing 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      70% { box-shadow: 0 0 0 14px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+    .wave-bar {
+      animation: waveBounce 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes waveBounce {
+      0% { transform: scaleY(0.25); }
+      100% { transform: scaleY(1); }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      #minutesCard { box-shadow: none !important; border: none !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Top Bar -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-emerald-900/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center shrink-0 font-bold text-sm">
+          NM
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">NotaMinda AI</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Minit Rasmi</span>
+          </div>
+          <p class="text-xs text-slate-500 truncate hidden sm:block">Rakam · Transkrip BM/EN · Minit .docx · Peta Minda</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnOpenLetterhead" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+          <span class="hidden md:inline">Kepala Surat</span>
+        </button>
+
+        <button id="btnOpenArchive" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+          <span>Arkib</span>
+          <span id="archiveCountBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-emerald-700 text-white">0</span>
+        </button>
+
+        <button id="btnOpenApi" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium border border-emerald-700/20 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 transition">
+          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span class="hidden sm:inline">API AI</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Single-Screen Workspace -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Toast Banner -->
+    <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900 transition"></div>
+
+    <!-- SECTION 1: Rakaman 1 Butang + Butiran & Kehadiran -->
+    <section class="no-print grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left: Recorder & Audio Upload -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">1. Rakam atau Muat Naik Audio</h2>
+              <p class="text-xs text-slate-500">Tekan sekali untuk mula rakam suara mesyuarat.</p>
+            </div>
+            <select id="langSelect" aria-label="Bahasa Rakaman" class="text-xs font-medium bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="ms-MY">BM + English</option>
+              <option value="en-US">English</option>
+            </select>
+          </div>
+
+          <!-- Big 1-Button Recorder -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-5 flex flex-col items-center text-center gap-3">
+            <button id="btnRecord" type="button" class="w-20 h-20 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-md transition focus:outline-none focus:ring-4 focus:ring-red-200" aria-label="Mula atau henti rakaman">
+              <svg id="iconMic" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+              <svg id="iconStop" class="w-8 h-8 hidden" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+
+            <div>
+              <div id="recStatusLabel" class="text-sm font-semibold text-slate-800">Sedia untuk merakam</div>
+              <div id="recTimer" class="text-2xl font-bold tabular-nums text-emerald-800 mt-0.5">00:00</div>
+            </div>
+
+            <!-- Live Waveform Visual -->
+            <div id="waveVisual" class="hidden items-center justify-center gap-1 h-6">
+              <span class="w-1 h-5 bg-red-500 rounded-full wave-bar" style="animation-delay:0ms"></span>
+              <span class="w-1 h-6 bg-red-500 rounded-full wave-bar" style="animation-delay:120ms"></span>
+              <span class="w-1 h-4 bg-red-500 rounded-full wave-bar" style="animation-delay:240ms"></span>
+              <span class="w-1 h-6 bg-red-500 rounded-full wave-bar" style="animation-delay:360ms"></span>
+              <span class="w-1 h-5 bg-red-500 rounded-full wave-bar" style="animation-delay:480ms"></span>
+            </div>
+
+            <div class="w-full pt-2 border-t border-slate-200 flex flex-wrap items-center justify-center gap-2">
+              <label for="audioFileInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+                <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                <span>Muat Naik .m4a / .mp3</span>
+              </label>
+              <input id="audioFileInput" type="file" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg" class="hidden" />
+
+              <button id="btnClearSession" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 transition">
+                Sesi Baharu
+              </button>
+            </div>
+          </div>
+
+          <!-- Audio Playback Box -->
+          <div id="audioPlayerWrap" class="hidden rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="audioFileName" class="font-semibold text-emerald-900 truncate">rakaman-mesyuarat.webm</span>
+              <a id="audioDownloadLink" download="rakaman-mesyuarat.webm" class="text-emerald-700 font-medium hover:underline shrink-0">Simpan Audio</a>
+            </div>
+            <audio id="audioPlayer" controls class="w-full h-9"></audio>
+          </div>
+        </div>
+
+        <!-- Primary AI Generate Button -->
+        <div class="space-y-2 pt-2">
+          <button id="btnGenerateMinutes" type="button" class="w-full py-3 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition disabled:opacity-60">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span id="btnGenLabel">Jana Minit Rasmi &amp; Peta Minda</span>
+          </button>
+          <p id="aiHintText" class="text-xs text-slate-500 text-center">
+            Menyusun teks transkrip secara terus. Masukkan Kunci API Gemini untuk transkrip fail .m4a automatik.
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Maklumat Mesyuarat & Kehadiran -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">2. Butiran Mesyuarat &amp; Kehadiran</h2>
+            <p class="text-xs text-slate-500">Maklumat ini dimasukkan terus ke kepala dokumen .docx.</p>
+          </div>
+          <span id="attendanceBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800">0 Hadir</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label for="metaTitle" class="block text-xs font-semibold text-slate-600 mb-1">Tajuk Mesyuarat</label>
+            <input id="metaTitle" type="text" placeholder="Contoh: Mesyuarat Jawatankuasa Pengurusan Bil. 1/2026" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label for="metaRef" class="block text-xs font-semibold text-slate-600 mb-1">No. Rujukan / Bilangan</label>
+            <input id="metaRef" type="text" placeholder="Contoh: Ruj. 100-1/2 (01)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label for="metaDate" class="block text-xs font-semibold text-slate-600 mb-1">Tarikh</label>
+            <input id="metaDate" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label for="metaTime" class="block text-xs font-semibold text-slate-600 mb-1">Masa</label>
+            <input id="metaTime" type="text" placeholder="Contoh: 9.00 pagi – 11.00 pagi" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label for="metaVenue" class="block text-xs font-semibold text-slate-600 mb-1">Tempat / Pautan</label>
+            <input id="metaVenue" type="text" placeholder="Contoh: Bilik Mesyuarat Utama" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label for="metaChair" class="block text-xs font-semibold text-slate-600 mb-1">Pengerusi</label>
+            <input id="metaChair" type="text" placeholder="Nama Pengerusi Mesyuarat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label for="metaSecretary" class="block text-xs font-semibold text-slate-600 mb-1">Pencatat / Setiausaha</label>
+            <input id="metaSecretary" type="text" placeholder="Nama Pencatat Minit" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+        </div>
+
+        <!-- Attendance Input -->
+        <div class="pt-2 border-t border-slate-100 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="attendeeInput" class="text-xs font-semibold text-slate-700">Senarai Kehadiran (Taip satu nama atau tampal senarai dipisah koma)</label>
+          </div>
+          <div class="flex gap-2">
+            <input id="attendeeInput" type="text" placeholder="Contoh: Cikgu Ahmad (GPK 1), Ustazah Nurul (Setiausaha)" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <select id="attendeeStatus" aria-label="Status Kehadiran" class="rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-medium bg-white text-slate-700">
+              <option value="Hadir">Hadir</option>
+              <option value="Tidak Hadir Bersebab">Tidak Hadir</option>
+            </select>
+            <button id="btnAddAttendee" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0">Tambah</button>
+          </div>
+          <div id="attendeeList" class="flex flex-wrap gap-2 min-h-[32px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Transkrip BM & English -->
+    <section class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">3. Transkrip Mesyuarat (BM &amp; English)</h2>
+          <p class="text-xs text-slate-500">Teks rakaman langsung masuk di sini. Anda juga boleh tampal nota mentah terus ke dalam kotak ini.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="wordCountBadge" class="text-xs text-slate-500 font-medium">0 patah perkataan</span>
+          <button id="btnCopyTranscript" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Salin Teks</button>
+        </div>
+      </div>
+      <textarea id="transcriptBox" rows="5" placeholder="Transkrip automatik daripada mikrofon atau API Gemini akan muncul di sini. Anda juga boleh menaip atau menampal isi mesyuarat (contoh: 'Keputusan: Tarikh sukan ditetapkan pada 15 Mac. Tindakan: Unit Kokurikulum sediakan bajet sebelum 1 Mac. Perkara berbangkit: Baik pulih surau telah siap 80%.')..." class="w-full rounded-xl border border-slate-300 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+    </section>
+
+    <!-- SECTION 3: Minit Mesyuarat Rasmi (.docx) -->
+    <section id="minutesCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-6">
+      <!-- Action Header -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">4. Format Minit Mesyuarat Rasmi</h2>
+          <p class="text-xs text-slate-500">Semak atau sunting mana-mana ruangan sebelum muat turun ke fail Word (.docx).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnSaveArchive" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+            <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+            <span>Simpan Arkib</span>
+          </button>
+          <button id="btnPrintMinutes" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+            <span>Cetak / PDF</span>
+          </button>
+          <button id="btnExportDocx" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-800 hover:bg-emerald-900 text-white shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Muat Turun .docx</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Letterhead Preview -->
+      <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 pb-4 border-b-2 border-slate-900">
+        <div id="previewLogoWrap" class="w-16 h-16 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+          <img id="previewLogoImg" alt="Logo Organisasi" class="hidden w-full h-full object-contain" />
+          <span id="previewLogoPlaceholder" class="text-[11px] text-slate-400 text-center px-1 leading-tight">Logo Sekolah</span>
+        </div>
+        <div class="text-center sm:text-left flex-1">
+          <div id="previewOrgName" class="text-base sm:text-lg font-bold uppercase tracking-wide text-slate-900">NAMA SEKOLAH / ORGANISASI ANDA</div>
+          <div id="previewOrgAddress" class="text-xs text-slate-600 mt-0.5">Tetapkan alamat, telefon dan logo melalui butang Kepala Surat di atas.</div>
+          <div id="previewOrgContact" class="text-xs text-slate-500 mt-0.5"></div>
+        </div>
+      </div>
+
+      <!-- 1.0 & 2.0 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <label for="secChairSpeech" class="block text-sm font-bold text-slate-900">1.0 Ucapan Pengerusi</label>
+          <textarea id="secChairSpeech" rows="3" placeholder="Ringkasan ucapan aluan pengerusi dan objektif mesyuarat..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+        </div>
+        <div class="space-y-1.5">
+          <label for="secConfirmPrev" class="block text-sm font-bold text-slate-900">2.0 Pengesahan Minit Mesyuarat Lalu</label>
+          <textarea id="secConfirmPrev" rows="3" placeholder="Dicadang untuk disahkan oleh [Nama] dan disokong oleh [Nama] tanpa pindaan / dengan pindaan..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+        </div>
+      </div>
+
+      <!-- 3.0 Perkara Berbangkit -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900">3.0 Perkara-Perkara Berbangkit</h3>
+          <button id="btnAddArising" type="button" class="no-print text-xs font-semibold text-emerald-800 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg transition">+ Tambah Baris</button>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5 w-12">Bil</th>
+                <th class="px-3 py-2.5">Perkara Berbangkit</th>
+                <th class="px-3 py-2.5">Maklum Balas / Status</th>
+                <th class="px-3 py-2.5 w-44">Tindakan</th>
+                <th class="no-print px-2 py-2.5 w-10"></th>
+              </tr>
+            </thead>
+            <tbody id="arisingTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4.0 Keputusan & Lajur Tindakan -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900">4.0 Perbincangan, Keputusan &amp; Lajur Tindakan</h3>
+          <button id="btnAddDecision" type="button" class="no-print text-xs font-semibold text-emerald-800 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg transition">+ Tambah Agenda</button>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-emerald-900 text-xs uppercase text-white">
+              <tr>
+                <th class="px-3 py-2.5 w-12">Bil</th>
+                <th class="px-3 py-2.5">Agenda / Isu Dibincangkan</th>
+                <th class="px-3 py-2.5">Keputusan Mesyuarat</th>
+                <th class="px-3 py-2.5 w-48">Lajur Tindakan (PIC &amp; Tarikh)</th>
+                <th class="no-print px-2 py-2.5 w-10"></th>
+              </tr>
+            </thead>
+            <tbody id="decisionTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 5.0 Hal-Hal Lain & Penangguhan -->
+      <div class="space-y-1.5">
+        <label for="secClosing" class="block text-sm font-bold text-slate-900">5.0 Hal-Hal Lain &amp; Penangguhan Mesyuarat</label>
+        <textarea id="secClosing" rows="2" placeholder="Catatan hal-hal lain dan waktu mesyuarat ditangguhkan..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+      </div>
+    </section>
+
+    <!-- SECTION 4: Visual Ringkasan (Peta Minda + Kad Story 9:16) -->
+    <section class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">5. Visual Ringkasan: Peta Minda &amp; Kad Story (9:16)</h2>
+          <p class="text-xs text-slate-500">Tukar antara Peta Minda (melintang) atau Kad Story (menegak 1080×1920) siap logo organisasi untuk dikongsi ke WhatsApp/Telegram.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1">
+            <button id="btnModeMindmap" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-emerald-900 shadow-xs transition">Peta Minda</button>
+            <button id="btnModeStory" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Kad Story (9:16)</button>
+          </div>
+          <select id="visualThemeSelect" aria-label="Tema Warna Visual" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+            <option value="emerald">Tema Zamrud</option>
+            <option value="navy">Tema Biru Rasmi</option>
+            <option value="dark">Tema Gelap Moden</option>
+          </select>
+          <button id="btnDownloadPng" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
+            Muat Turun PNG
+          </button>
+        </div>
+      </div>
+
+      <div id="mindmapContainer" class="rounded-xl border border-slate-200 bg-slate-50 p-3 overflow-x-auto">
+        <svg id="mindmapSvg" viewBox="0 0 920 420" class="w-full h-auto min-w-[600px]" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <div id="storyContainer" class="hidden rounded-xl border border-slate-200 bg-slate-100 p-4 flex justify-center">
+        <svg id="storySvg" viewBox="0 0 540 960" class="w-full max-w-[340px] h-auto rounded-2xl shadow-md" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Kepala Surat & Logo -->
+  <div id="modalLetterhead" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Tetapan Kepala Surat &amp; Logo</h3>
+        <button data-close="modalLetterhead" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-xl border border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+            <img id="modalLogoPreview" alt="Pratonton Logo" class="hidden w-full h-full object-contain" />
+            <span id="modalLogoText" class="text-[11px] text-slate-400">Tiada</span>
+          </div>
+          <div class="space-y-1.5">
+            <label for="logoFileInput" class="cursor-pointer inline-block px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100">Muat Naik Logo (PNG / JPG)</label>
+            <input id="logoFileInput" type="file" accept="image/png,image/jpeg" class="hidden" />
+            <button id="btnRemoveLogo" type="button" class="block text-xs text-red-600 hover:underline">Buang Logo</button>
+          </div>
+        </div>
+        <div>
+          <label for="orgNameInput" class="block text-xs font-semibold text-slate-600 mb-1">Nama Sekolah / Organisasi</label>
+          <input id="orgNameInput" type="text" placeholder="Contoh: MAAHAD TAHFIZ INTEGRASI SAINS" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="orgAddressInput" class="block text-xs font-semibold text-slate-600 mb-1">Alamat Rasmi</label>
+          <input id="orgAddressInput" type="text" placeholder="Alamat penuh organisasi" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="orgContactInput" class="block text-xs font-semibold text-slate-600 mb-1">No. Telefon / Emel / Laman Web</label>
+          <input id="orgContactInput" type="text" placeholder="Tel: 09-XXXXXXX | Emel: admin@sekolah.edu.my" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button data-close="modalLetterhead" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Tutup</button>
+        <button id="btnSaveLetterhead" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-800 text-white hover:bg-emerald-900">Simpan Tetapan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: API Gemini & Proxy -->
+  <div id="modalApi" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Sambungan AI Gemini (Transkrip &amp; Minit)</h3>
+        <button data-close="modalApi" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Untuk menukar fail audio <strong>.m4a / .mp3</strong> kepada transkrip BM &amp; English serta menjana minit mesyuarat berstruktur secara automatik, masukkan <strong>Kunci API Gemini</strong> (disimpan dalam pelayar anda sahaja) atau URL proksi pelayan (contoh: <code>/api/transcribe</code> jika dipasang di Vercel).
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label for="apiKeyInput" class="block text-xs font-semibold text-slate-600 mb-1">Kunci API Gemini (Google AI Studio)</label>
+          <input id="apiKeyInput" type="password" placeholder="AIza..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="proxyUrlInput" class="block text-xs font-semibold text-slate-600 mb-1">Atau URL Proksi Pelayan (Pilihan untuk Vercel)</label>
+          <input id="proxyUrlInput" type="text" placeholder="Contoh: /api/transcribe" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="modelSelect" class="block text-xs font-semibold text-slate-600 mb-1">Model Gemini</label>
+          <select id="modelSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Pantas &amp; Jimat)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Analisis Mendalam)</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button data-close="modalApi" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Tutup</button>
+        <button id="btnSaveApi" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-800 text-white hover:bg-emerald-900">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER: Arkib Ikut Bulan & Carian Kata -->
+  <div id="drawerArchive" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex justify-end">
+    <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col">
+      <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Arkib Minit Mesyuarat</h3>
+          <p class="text-xs text-slate-500">Tapis ikut bulan atau cari kata kunci.</p>
+        </div>
+        <button data-close="drawerArchive" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-4 border-b border-slate-100 space-y-2.5 bg-slate-50">
+        <input id="archiveSearchInput" type="search" placeholder="Cari tajuk, keputusan, nama PIC, atau transkrip..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        <div class="flex items-center gap-2">
+          <select id="archiveMonthFilter" aria-label="Tapis Bulan" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700">
+            <option value="ALL">Semua Bulan</option>
+          </select>
+          <button id="btnExportBackup" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Backup JSON</button>
+          <label for="importBackupInput" class="cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Import</label>
+          <input id="importBackupInput" type="file" accept="application/json" class="hidden" />
+        </div>
+      </div>
+
+      <div id="archiveList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- Safe Storage Helpers ----------
+      function safeGet(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // ---------- IndexedDB for Archive (fallback to localStorage) ----------
+      const DB_NAME = 'notaminda_minit_db';
+      const STORE_NAME = 'meetings';
+      let dbInstance = null;
+
+      function openArchiveDB() {
+        return new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const req = window.indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = function (ev) {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = function (ev) {
+              dbInstance = ev.target.result;
+              resolve(dbInstance);
+            };
+            req.onerror = function () { resolve(null); };
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function getAllArchive() {
+        if (!dbInstance) await openArchiveDB();
+        if (dbInstance) {
+          return new Promise((resolve) => {
+            try {
+              const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+              const req = tx.objectStore(STORE_NAME).getAll();
+              req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')));
+              req.onerror = () => resolve(safeGet('nm_archive', []));
+            } catch (e) {
+              resolve(safeGet('nm_archive', []));
+            }
+          });
+        }
+        return safeGet('nm_archive', []);
+      }
+
+      async function putArchiveItem(item) {
+        if (!dbInstance) await openArchiveDB();
+        if (dbInstance) {
+          return new Promise((resolve) => {
+            try {
+              const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+              tx.objectStore(STORE_NAME).put(item);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch (e) {
+              resolve(false);
+            }
+          });
+        }
+        const list = safeGet('nm_archive', []).filter((x) => x.id !== item.id);
+        list.unshift(item);
+        return safeSet('nm_archive', list);
+      }
+
+      async function deleteArchiveItem(id) {
+        if (!dbInstance) await openArchiveDB();
+        if (dbInstance) {
+          return new Promise((resolve) => {
+            try {
+              const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+              tx.objectStore(STORE_NAME).delete(id);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch (e) {
+              resolve(false);
+            }
+          });
+        }
+        const list = safeGet('nm_archive', []).filter((x) => x.id !== id);
+        return safeSet('nm_archive', list);
+      }
+
+      // ---------- App State ----------
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const state = {
+        currentId: 'mt_' + Date.now(),
+        letterhead: safeGet('nm_letterhead', {
+          orgName: '',
+          orgAddress: '',
+          orgContact: '',
+          logoDataUrl: ''
+        }),
+        api: safeGet('nm_api_cfg', {
+          apiKey: '',
+          proxyUrl: '',
+          model: 'gemini-2.5-flash'
+        }),
+        attendees: [],
+        arising: [{ item: '', status: '', action: '' }],
+        decisions: [{ agenda: '', decision: '', action: '' }],
+        audioBlob: null,
+        audioFileName: '',
+        audioMime: '',
+        isRecording: false,
+        recSeconds: 0,
+        recInterval: null,
+        mediaRecorder: null,
+        mediaStream: null,
+        recognition: null,
+        archive: [],
+        visualMode: 'mindmap',
+        visualTheme: 'emerald'
+      };
+
+      // ---------- DOM Elements ----------
+      const el = (id) => document.getElementById(id);
+      const toastBox = el('toastBox');
+      let toastTimer = null;
+
+      function showToast(msg, tone) {
+        toastBox.textContent = msg;
+        toastBox.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition ' +
+          (tone === 'error' ? 'bg-red-700' : tone === 'success' ? 'bg-emerald-800' : 'bg-slate-900');
+        toastBox.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastBox.classList.add('hidden'), 3600);
+      }
+
+      // ---------- Letterhead Rendering ----------
+      function renderLetterhead() {
+        const lh = state.letterhead;
+        el('previewOrgName').textContent = lh.orgName || 'NAMA SEKOLAH / ORGANISASI ANDA';
+        el('previewOrgAddress').textContent = lh.orgAddress || 'Tetapkan alamat, telefon dan logo melalui butang Kepala Surat di atas.';
+        el('previewOrgContact').textContent = lh.orgContact || '';
+
+        if (lh.logoDataUrl) {
+          el('previewLogoImg').src = lh.logoDataUrl;
+          el('previewLogoImg').classList.remove('hidden');
+          el('previewLogoPlaceholder').classList.add('hidden');
+          el('modalLogoPreview').src = lh.logoDataUrl;
+          el('modalLogoPreview').classList.remove('hidden');
+          el('modalLogoText').classList.add('hidden');
+        } else {
+          el('previewLogoImg').classList.add('hidden');
+          el('previewLogoPlaceholder').classList.remove('hidden');
+          el('modalLogoPreview').classList.add('hidden');
+          el('modalLogoText').classList.remove('hidden');
+        }
+      }
+
+      function renderApiIndicator() {
+        const ready = Boolean(state.api.apiKey || state.api.proxyUrl);
+        el('apiDot').className = 'w-2 h-2 rounded-full ' + (ready ? 'bg-emerald-500' : 'bg-amber-500');
+        el('aiHintText').textContent = ready
+          ? 'Sambungan Gemini AI aktif. Menyokong transkrip audio .m4a & penjanaan minit automatik.'
+          : 'Mod tempatan aktif untuk teks transkrip. Tetapkan API AI di atas untuk transkrip fail .m4a automatik.';
+      }
+
+      // ---------- Attendees Rendering ----------
+      function renderAttendees() {
+        const wrap = el('attendeeList');
+        wrap.innerHTML = '';
+        let hadirCount = 0;
+        state.attendees.forEach((att, idx) => {
+          if (att.status === 'Hadir') hadirCount += 1;
+          const chip = document.createElement('div');
+          chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ' +
+            (att.status === 'Hadir'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-amber-50 border-amber-200 text-amber-900');
+
+          const label = document.createElement('button');
+          label.type = 'button';
+          label.className = 'hover:underline';
+          label.title = 'Klik untuk tukar status Hadir / Tidak Hadir';
+          label.textContent = att.name + (att.status === 'Hadir' ? '' : ' (TH)');
+          label.addEventListener('click', () => {
+            state.attendees[idx].status = att.status === 'Hadir' ? 'Tidak Hadir Bersebab' : 'Hadir';
+            renderAttendees();
+          });
+
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'text-slate-400 hover:text-red-600 font-bold ml-0.5';
+          rm.textContent = '×';
+          rm.setAttribute('aria-label', 'Buang ' + att.name);
+          rm.addEventListener('click', () => {
+            state.attendees.splice(idx, 1);
+            renderAttendees();
+          });
+
+          chip.appendChild(label);
+          chip.appendChild(rm);
+          wrap.appendChild(chip);
+        });
+        el('attendanceBadge').textContent = hadirCount + ' Hadir' + (state.attendees.length > hadirCount ? ' · ' + (state.attendees.length - hadirCount) + ' TH' : '');
+      }
+
+      function addAttendeesFromInput() {
+        const raw = el('attendeeInput').value.trim();
+        if (!raw) return;
+        const status = el('attendeeStatus').value;
+        const parts = raw.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean);
+        parts.forEach((name) => {
+          state.attendees.push({ name, status });
+        });
+        el('attendeeInput').value = '';
+        renderAttendees();
+      }
+
+      // ---------- Tables Rendering (Perkara Berbangkit & Keputusan/Tindakan) ----------
+      function renderArisingTable() {
+        const tbody = el('arisingTableBody');
+        tbody.innerHTML = '';
+        if (!state.arising.length) state.arising.push({ item: '', status: '', action: '' });
+        state.arising.forEach((row, idx) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td class="px-3 py-2 text-xs font-semibold text-slate-500 align-top">3.' + (idx + 1) + '</td>' +
+            '<td class="px-2 py-1.5"><textarea data-field="item" rows="2" placeholder="Isu daripada minit lalu..." class="w-full rounded-lg border border-slate-200 p-2 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"></textarea></td>' +
+            '<td class="px-2 py-1.5"><textarea data-field="status" rows="2" placeholder="Status semasa / maklum balas..." class="w-full rounded-lg border border-slate-200 p-2 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"></textarea></td>' +
+            '<td class="px-2 py-1.5"><textarea data-field="action" rows="2" placeholder="Nama PIC / Makluman" class="w-full rounded-lg border border-slate-200 p-2 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"></textarea></td>' +
+            '<td class="no-print px-2 py-2 text-center align-top"><button type="button" class="btn-del text-slate-400 hover:text-red-600 text-base font-bold">&times;</button></td>';
+
+          const inputs = tr.querySelectorAll('textarea');
+          inputs[0].value = row.item || '';
+          inputs[1].value = row.status || '';
+          inputs[2].value = row.action || '';
+          inputs.forEach((inp) => {
+            inp.addEventListener('input', () => {
+              state.arising[idx][inp.dataset.field] = inp.value;
+              renderMindMap();
+            });
+          });
+          tr.querySelector('.btn-del').addEventListener('click', () => {
+            state.arising.splice(idx, 1);
+            renderArisingTable();
+            renderMindMap();
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderDecisionTable() {
+        const tbody = el('decisionTableBody');
+        tbody.innerHTML = '';
+        if (!state.decisions.length) state.decisions.push({ agenda: '', decision: '', action: '' });
+        state.decisions.forEach((row, idx) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td class="px-3 py-2 text-xs font-semibold text-slate-500 align-top">4.' + (idx + 1) + '</td>' +
+            '<td class="px-2 py-1.5"><textarea data-field="agenda" rows="2" placeholder="Agenda / perkara dibincangkan..." class="w-full rounded-lg border border-slate-200 p-2 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"></textarea></td>' +
+            '<td class="px-2 py-1.5"><textarea data-field="decision" rows="2" placeholder="Keputusan rasmi mesyuarat..." class="w-full rounded-lg border border-slate-200 p-2 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"></textarea></td>' +
+            '<td class="px-2 py-1.5"><textarea data-field="action" rows="2" placeholder="PIC &amp; Tarikh Akhir" class="w-full rounded-lg border border-slate-200 p-2 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"></textarea></td>' +
+            '<td class="no-print px-2 py-2 text-center align-top"><button type="button" class="btn-del text-slate-400 hover:text-red-600 text-base font-bold">&times;</button></td>';
+
+          const inputs = tr.querySelectorAll('textarea');
+          inputs[0].value = row.agenda || '';
+          inputs[1].value = row.decision || '';
+          inputs[2].value = row.action || '';
+          inputs.forEach((inp) => {
+            inp.addEventListener('input', () => {
+              state.decisions[idx][inp.dataset.field] = inp.value;
+              renderMindMap();
+            });
+          });
+          tr.querySelector('.btn-del').addEventListener('click', () => {
+            state.decisions.splice(idx, 1);
+            renderDecisionTable();
+            renderMindMap();
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      // ---------- SVG Mind Map Renderer (NotaMinda AI) ----------
+      function escXml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function clipText(str, maxLen) {
+        const clean = String(str || '').replace(/\s+/g, ' ').trim();
+        return clean.length > maxLen ? clean.slice(0, maxLen - 1) + '…' : clean;
+      }
+
+      function renderMindMap() {
+        const svg = el('mindmapSvg');
+        const title = clipText(el('metaTitle').value || 'Minit Mesyuarat', 30);
+        const dateVal = el('metaDate').value || todayIso;
+
+        const validDecisions = state.decisions.filter((d) => d.agenda || d.decision || d.action).slice(0, 4);
+        const validArising = state.arising.filter((a) => a.item || a.status).slice(0, 3);
+
+        const leftNodes = validArising.length
+          ? validArising.map((a, i) => ({
+              title: 'Berbangkit ' + (i + 1),
+              sub: clipText(a.item || a.status, 28)
+            }))
+          : [{ title: 'Perkara Berbangkit', sub: 'Belum diisi' }];
+
+        const rightNodes = validDecisions.length
+          ? validDecisions.map((d, i) => ({
+              title: clipText(d.agenda || ('Keputusan ' + (i + 1)), 24),
+              sub: clipText((d.decision || '') + (d.action ? ' · ' + d.action : ''), 32) || 'Tiada catatan'
+            }))
+          : [{ title: 'Keputusan & Tindakan', sub: 'Jana minit atau isi jadual' }];
+
+        const cx = 460;
+        const cy = 210;
+        let parts = [];
+        parts.push('<rect x="0" y="0" width="920" height="420" rx="16" fill="#f8faf9"/>');
+
+        // Left branches (Perkara Berbangkit)
+        const leftGap = 320 / Math.max(leftNodes.length, 1);
+        leftNodes.forEach((n, idx) => {
+          const y = 65 + idx * leftGap + (leftGap - 64) / 2;
+          const x = 32;
+          const bw = 240;
+          const bh = 64;
+          parts.push('<path d="M ' + (cx - 108) + ' ' + cy + ' C ' + (cx - 165) + ' ' + cy + ', ' + (x + bw + 55) + ' ' + (y + bh / 2) + ', ' + (x + bw) + ' ' + (y + bh / 2) + '" fill="none" stroke="#d97706" stroke-width="2.2" opacity="0.7"/>');
+          parts.push('<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.4"/>');
+          parts.push('<text x="' + (x + 14) + '" y="' + (y + 24) + '" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#92400e">' + escXml(n.title) + '</text>');
+          parts.push('<text x="' + (x + 14) + '" y="' + (y + 44) + '" font-family="Inter,sans-serif" font-size="11" fill="#78350f">' + escXml(n.sub) + '</text>');
+        });
+
+        // Right branches (Keputusan & Tindakan)
+        const rightGap = 340 / Math.max(rightNodes.length, 1);
+        rightNodes.forEach((n, idx) => {
+          const y = 45 + idx * rightGap + (rightGap - 64) / 2;
+          const x = 638;
+          const bw = 250;
+          const bh = 64;
+          parts.push('<path d="M ' + (cx + 108) + ' ' + cy + ' C ' + (cx + 165) + ' ' + cy + ', ' + (x - 55) + ' ' + (y + bh / 2) + ', ' + x + ' ' + (y + bh / 2) + '" fill="none" stroke="#047857" stroke-width="2.2" opacity="0.75"/>');
+          parts.push('<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.4"/>');
+          parts.push('<text x="' + (x + 14) + '" y="' + (y + 24) + '" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#065f46">' + escXml(n.title) + '</text>');
+          parts.push('<text x="' + (x + 14) + '" y="' + (y + 44) + '" font-family="Inter,sans-serif" font-size="11" fill="#047857">' + escXml(n.sub) + '</text>');
+        });
+
+        // Center Root Node
+        parts.push('<rect x="' + (cx - 110) + '" y="' + (cy - 44) + '" width="220" height="88" rx="18" fill="#064e3b"/>');
+        parts.push('<text x="' + cx + '" y="' + (cy - 8) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="13.5" font-weight="700" fill="#ffffff">' + escXml(title) + '</text>');
+        parts.push('<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="#a7f3d0">' + escXml(dateVal) + ' · ' + state.attendees.filter((a) => a.status === 'Hadir').length + ' Hadir</text>');
+        parts.push('<text x="' + cx + '" y="' + (cy + 30) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" fill="#6ee7b7">NotaMinda AI</text>');
+
+        svg.innerHTML = parts.join('');
+        renderStoryCard();
+      }
+
+      function wrapLines(text, maxChars, maxLines) {
+        const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+        const lines = [];
+        let cur = '';
+        for (const w of words) {
+          if ((cur + ' ' + w).trim().length <= maxChars) {
+            cur = (cur + ' ' + w).trim();
+          } else {
+            if (cur) lines.push(cur);
+            cur = w;
+            if (lines.length >= maxLines) break;
+          }
+        }
+        if (cur && lines.length < maxLines) lines.push(cur);
+        if (!lines.length) lines.push('-');
+        return lines;
+      }
+
+      function renderStoryCard() {
+        const svg = el('storySvg');
+        if (!svg) return;
+        const themes = {
+          emerald: { bg1: '#064e3b', bg2: '#0f766e', card: '#ffffff', ink: '#0f172a', muted: '#475569', accent: '#059669', badgeBg: '#d1fae5', badgeInk: '#065f46', actionBg: '#ecfdf5', actionBorder: '#10b981' },
+          navy: { bg1: '#1e3a8a', bg2: '#0f172a', card: '#ffffff', ink: '#0f172a', muted: '#475569', accent: '#2563eb', badgeBg: '#dbeafe', badgeInk: '#1e40af', actionBg: '#eff6ff', actionBorder: '#3b82f6' },
+          dark: { bg1: '#0f172a', bg2: '#1e293b', card: '#1e293b', ink: '#f8fafc', muted: '#cbd5e1', accent: '#34d399', badgeBg: '#064e3b', badgeInk: '#a7f3d0', actionBg: '#0f172a', actionBorder: '#34d399' }
+        };
+        const t = themes[state.visualTheme] || themes.emerald;
+        const lh = state.letterhead;
+        const orgName = clipText((lh.orgName || 'MINIT MESYUARAT RASMI').toUpperCase(), 38);
+        const titleLines = wrapLines(el('metaTitle').value.trim() || 'Ringkasan Minit Mesyuarat', 26, 2);
+        const dateVal = el('metaDate').value || todayIso;
+        const timeVal = el('metaTime').value.trim();
+        const venueVal = clipText(el('metaVenue').value.trim() || 'Mesyuarat Rasmi', 30);
+        const hadirCount = state.attendees.filter((a) => a.status === 'Hadir').length;
+
+        const validDecisions = state.decisions.filter((d) => d.agenda || d.decision).slice(0, 4);
+        const validActions = state.decisions.filter((d) => d.action && d.action !== 'Makluman').slice(0, 3);
+
+        let p = [];
+        p.push('<defs><linearGradient id="storyGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="' + t.bg1 + '"/><stop offset="100%" stop-color="' + t.bg2 + '"/></linearGradient></defs>');
+        p.push('<rect x="0" y="0" width="540" height="960" fill="url(#storyGrad)"/>');
+        p.push('<circle cx="490" cy="70" r="110" fill="#ffffff" opacity="0.06"/>');
+        p.push('<circle cx="40" cy="910" r="130" fill="#ffffff" opacity="0.05"/>');
+
+        // Header: Logo + Org Name
+        let textStartX = 36;
+        if (lh.logoDataUrl && lh.logoDataUrl.startsWith('data:image/')) {
+          p.push('<rect x="36" y="38" width="58" height="58" rx="14" fill="#ffffff"/>');
+          p.push('<image href="' + lh.logoDataUrl + '" x="41" y="43" width="48" height="48" preserveAspectRatio="xMidYMid meet"/>');
+          textStartX = 108;
+        }
+        p.push('<text x="' + textStartX + '" y="62" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">' + escXml(orgName) + '</text>');
+        p.push('<rect x="' + textStartX + '" y="72" width="178" height="22" rx="11" fill="' + t.badgeBg + '"/>');
+        p.push('<text x="' + (textStartX + 12) + '" y="87" font-family="Inter,sans-serif" font-size="10.5" font-weight="700" fill="' + t.badgeInk + '">RINGKASAN MESYUARAT</text>');
+
+        // Title & Metadata
+        titleLines.forEach((ln, i) => {
+          p.push('<text x="36" y="' + (142 + i * 32) + '" font-family="Inter,sans-serif" font-size="24" font-weight="700" fill="#ffffff">' + escXml(ln) + '</text>');
+        });
+        const metaY = 142 + titleLines.length * 32 + 6;
+        p.push('<text x="36" y="' + metaY + '" font-family="Inter,sans-serif" font-size="13" fill="#cbd5e1">' + escXml(dateVal + (timeVal ? ' · ' + timeVal : '') + ' · ' + hadirCount + ' Hadir') + '</text>');
+        p.push('<text x="36" y="' + (metaY + 20) + '" font-family="Inter,sans-serif" font-size="12" fill="#94a3b8">' + escXml(venueVal) + '</text>');
+
+        // Main Card: Keputusan Utama
+        const cardTop = metaY + 42;
+        const cardH = 445;
+        p.push('<rect x="28" y="' + cardTop + '" width="484" height="' + cardH + '" rx="22" fill="' + t.card + '"/>');
+        p.push('<text x="50" y="' + (cardTop + 36) + '" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="' + t.accent + '">KEPUTUSAN UTAMA</text>');
+        p.push('<line x1="50" y1="' + (cardTop + 48) + '" x2="490" y2="' + (cardTop + 48) + '" stroke="#e2e8f0" stroke-width="1" opacity="0.5"/>');
+
+        if (validDecisions.length) {
+          validDecisions.forEach((d, i) => {
+            const y = cardTop + 74 + i * 90;
+            p.push('<circle cx="62" cy="' + (y + 2) + '" r="12" fill="' + t.badgeBg + '"/>');
+            p.push('<text x="62" y="' + (y + 6) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="' + t.badgeInk + '">' + (i + 1) + '</text>');
+            p.push('<text x="86" y="' + (y + 4) + '" font-family="Inter,sans-serif" font-size="13.5" font-weight="700" fill="' + t.ink + '">' + escXml(clipText(d.agenda || ('Agenda ' + (i + 1)), 38)) + '</text>');
+            const dLines = wrapLines(d.decision || '-', 46, 2);
+            dLines.forEach((dl, li) => {
+              p.push('<text x="86" y="' + (y + 24 + li * 17) + '" font-family="Inter,sans-serif" font-size="12" fill="' + t.muted + '">' + escXml(dl) + '</text>');
+            });
+          });
+        } else {
+          p.push('<text x="50" y="' + (cardTop + 95) + '" font-family="Inter,sans-serif" font-size="13" fill="' + t.muted + '">Jana minit atau isi jadual keputusan di atas</text>');
+          p.push('<text x="50" y="' + (cardTop + 115) + '" font-family="Inter,sans-serif" font-size="13" fill="' + t.muted + '">untuk melihat ringkasan Kad Story secara automatik.</text>');
+        }
+
+        // Bottom Card: Tindakan Segera (PIC)
+        const actTop = cardTop + cardH + 18;
+        const actH = 185;
+        p.push('<rect x="28" y="' + actTop + '" width="484" height="' + actH + '" rx="20" fill="' + t.actionBg + '" stroke="' + t.actionBorder + '" stroke-width="1.5"/>');
+        p.push('<text x="50" y="' + (actTop + 34) + '" font-family="Inter,sans-serif" font-size="13.5" font-weight="700" fill="' + t.accent + '">LAJUR TINDAKAN (PIC)</text>');
+
+        if (validActions.length) {
+          validActions.forEach((a, i) => {
+            const ay = actTop + 64 + i * 38;
+            p.push('<text x="50" y="' + ay + '" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="' + t.ink + '">▸ ' + escXml(clipText(a.action, 48)) + '</text>');
+            p.push('<text x="64" y="' + (ay + 16) + '" font-family="Inter,sans-serif" font-size="11" fill="' + t.muted + '">' + escXml(clipText(a.agenda || a.decision, 50)) + '</text>');
+          });
+        } else {
+          p.push('<text x="50" y="' + (actTop + 72) + '" font-family="Inter,sans-serif" font-size="12.5" fill="' + t.muted + '">Tiada tindakan khusus (PIC) direkodkan lagi.</text>');
+        }
+
+        // Footer
+        p.push('<text x="270" y="936" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" fill="#cbd5e1">Dijana dengan NotaMinda AI · Format Rasmi</text>');
+        svg.innerHTML = p.join('');
+      }
+
+      // ---------- Live Recording (MediaRecorder + Web Speech API) ----------
+      function formatSec(s) {
+        const m = String(Math.floor(s / 60)).padStart(2, '0');
+        const sec = String(s % 60).padStart(2, '0');
+        return m + ':' + sec;
+      }
+
+      function updateWordCount() {
+        const text = el('transcriptBox').value.trim();
+        const count = text ? text.split(/\s+/).length : 0;
+        el('wordCountBadge').textContent = count + ' patah perkataan';
+      }
+
+      async function startRecording() {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('Pelayar ini tidak menyokong rakaman mikrofon. Sila muat naik fail audio atau tampal teks.', 'error');
+            return;
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          state.mediaStream = stream;
+          const chunks = [];
+          const recorder = new MediaRecorder(stream);
+          state.mediaRecorder = recorder;
+
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+          recorder.onstop = () => {
+            const mime = recorder.mimeType || 'audio/webm';
+            const blob = new Blob(chunks, { type: mime });
+            state.audioBlob = blob;
+            state.audioMime = mime;
+            state.audioFileName = 'rakaman-' + (el('metaDate').value || todayIso) + '.webm';
+            const url = URL.createObjectURL(blob);
+            el('audioPlayer').src = url;
+            el('audioFileName').textContent = state.audioFileName;
+            el('audioDownloadLink').href = url;
+            el('audioDownloadLink').download = state.audioFileName;
+            el('audioPlayerWrap').classList.remove('hidden');
+          };
+          recorder.start();
+
+          // Optional Live Speech-to-Text (Chrome / Edge HTTPS)
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (SR) {
+            try {
+              const rec = new SR();
+              rec.continuous = true;
+              rec.interimResults = false;
+              rec.lang = el('langSelect').value || 'ms-MY';
+              rec.onresult = (ev) => {
+                let added = '';
+                for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                  if (ev.results[i].isFinal) added += ev.results[i][0].transcript + ' ';
+                }
+                if (added.trim()) {
+                  el('transcriptBox').value = (el('transcriptBox').value.trim() + '\n' + added.trim()).trim();
+                  updateWordCount();
+                }
+              };
+              rec.onerror = () => {};
+              rec.start();
+              state.recognition = rec;
+            } catch (e) {}
+          }
+
+          state.isRecording = true;
+          state.recSeconds = 0;
+          el('recTimer').textContent = '00:00';
+          el('recStatusLabel').textContent = 'Sedang merakam mesyuarat...';
+          el('iconMic').classList.add('hidden');
+          el('iconStop').classList.remove('hidden');
+          el('btnRecord').classList.add('pulse-ring');
+          el('waveVisual').classList.remove('hidden');
+          el('waveVisual').classList.add('flex');
+
+          if (state.recInterval) clearInterval(state.recInterval);
+          state.recInterval = setInterval(() => {
+            state.recSeconds += 1;
+            el('recTimer').textContent = formatSec(state.recSeconds);
+          }, 1000);
+        } catch (err) {
+          showToast('Akses mikrofon disekat atau tidak tersedia dalam pratonton ini.', 'error');
+        }
+      }
+
+      function stopRecording() {
+        state.isRecording = false;
+        if (state.recInterval) {
+          clearInterval(state.recInterval);
+          state.recInterval = null;
+        }
+        if (state.recognition) {
+          try { state.recognition.stop(); } catch (e) {}
+          state.recognition = null;
+        }
+        if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+          try { state.mediaRecorder.stop(); } catch (e) {}
+        }
+        if (state.mediaStream) {
+          state.mediaStream.getTracks().forEach((t) => t.stop());
+          state.mediaStream = null;
+        }
+        el('recStatusLabel').textContent = 'Rakaman selesai · Sedia jana minit';
+        el('iconMic').classList.remove('hidden');
+        el('iconStop').classList.add('hidden');
+        el('btnRecord').classList.remove('pulse-ring');
+        el('waveVisual').classList.add('hidden');
+        el('waveVisual').classList.remove('flex');
+      }
+
+      // ---------- Audio File Upload ----------
+      el('audioFileInput').addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        state.audioBlob = file;
+        state.audioFileName = file.name;
+        state.audioMime = file.type || 'audio/mp4';
+        const url = URL.createObjectURL(file);
+        el('audioPlayer').src = url;
+        el('audioFileName').textContent = file.name + ' (' + (file.size / (1024 * 1024)).toFixed(1) + ' MB)';
+        el('audioDownloadLink').href = url;
+        el('audioDownloadLink').download = file.name;
+        el('audioPlayerWrap').classList.remove('hidden');
+        showToast('Fail audio dimuat masuk: ' + file.name, 'success');
+      });
+
+      // ---------- AI Processing (Gemini API / Proxy) + Local Structured Parser ----------
+      function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      function applyStructuredMinutes(data) {
+        if (data.transcript && !el('transcriptBox').value.trim()) {
+          el('transcriptBox').value = data.transcript;
+          updateWordCount();
+        } else if (data.transcript && state.audioBlob) {
+          el('transcriptBox').value = data.transcript;
+          updateWordCount();
+        }
+        if (data.chairSpeech) el('secChairSpeech').value = data.chairSpeech;
+        if (data.confirmPrev) el('secConfirmPrev').value = data.confirmPrev;
+        if (Array.isArray(data.arising) && data.arising.length) state.arising = data.arising;
+        if (Array.isArray(data.decisions) && data.decisions.length) state.decisions = data.decisions;
+        if (data.closing) el('secClosing').value = data.closing;
+        if (Array.isArray(data.attendees) && data.attendees.length && !state.attendees.length) {
+          state.attendees = data.attendees.map((n) => typeof n === 'string' ? { name: n, status: 'Hadir' } : n);
+          renderAttendees();
+        }
+        renderArisingTable();
+        renderDecisionTable();
+        renderMindMap();
+      }
+
+      function parseTranscriptLocally(rawText) {
+        const lines = rawText.split(/\n+|(?<=[.!?])\s+/).map((l) => l.trim()).filter(Boolean);
+        const arising = [];
+        const decisions = [];
+        let chairSpeech = '';
+        let confirmPrev = '';
+        let closing = '';
+
+        lines.forEach((line) => {
+          const low = line.toLowerCase();
+          if (low.includes('berbangkit') || low.includes('minit lalu') || low.includes('terdahulu') || low.includes('susulan lepas')) {
+            if (low.includes('disahkan') || low.includes('dicadang') || low.includes('disokong')) {
+              confirmPrev += (confirmPrev ? ' ' : '') + line;
+            } else {
+              arising.push({ item: line, status: 'Dalam makluman / tindakan', action: 'Makluman' });
+            }
+          } else if (low.includes('keputusan') || low.includes('bersetuju') || low.includes('diluluskan') || low.includes('tindakan') || low.includes('pic') || low.includes('decided') || low.includes('action')) {
+            const actMatch = line.match(/(?:tindakan|action|pic)\s*[:\-]?\s*(.+)$/i);
+            decisions.push({
+              agenda: line.split(/[:\-]/)[0].slice(0, 80),
+              decision: line,
+              action: actMatch ? actMatch[1].trim() : 'Setiausaha / Unit Berkaitan'
+            });
+          } else if (low.includes('pengerusi') || low.includes('ucapan') || low.includes('aluan') || low.includes('memulakan')) {
+            chairSpeech += (chairSpeech ? ' ' : '') + line;
+          } else if (low.includes('ditangguhkan') || low.includes('tamat') || low.includes('hal-hal lain')) {
+            closing += (closing ? ' ' : '') + line;
+          } else {
+            decisions.push({
+              agenda: 'Perbincangan ' + (decisions.length + 1),
+              decision: line,
+              action: 'Makluman'
+            });
+          }
+        });
+
+        return {
+          chairSpeech: chairSpeech || (lines[0] || ''),
+          confirmPrev: confirmPrev || 'Minit mesyuarat yang lalu dibentangkan untuk pengesahan.',
+          arising: arising.length ? arising : [{ item: 'Tiada perkara berbangkit khusus direkodkan.', status: '-', action: 'Makluman' }],
+          decisions: decisions.length ? decisions : [{ agenda: 'Perbincangan Utama', decision: rawText.slice(0, 300), action: 'Makluman' }],
+          closing: closing || 'Mesyuarat ditangguhkan dengan ucapan terima kasih.'
+        };
+      }
+
+      async function generateMinutesWithAI() {
+        const text = el('transcriptBox').value.trim();
+        const hasAudio = Boolean(state.audioBlob);
+        const hasApi = Boolean(state.api.apiKey || state.api.proxyUrl);
+
+        if (!text && !hasAudio) {
+          showToast('Sila rakam suara, muat naik fail audio, atau tampal transkrip dahulu.', 'error');
+          return;
+        }
+
+        if (hasAudio && !text && !hasApi) {
+          showToast('Fail audio memerlukan Kunci API Gemini atau Proksi Pelayan untuk ditranskrip. Klik butang API AI di atas.', 'error');
+          el('modalApi').classList.remove('hidden');
+          return;
+        }
+
+        const btn = el('btnGenerateMinutes');
+        const label = el('btnGenLabel');
+        btn.disabled = true;
+        label.textContent = 'Sedang memproses minit...';
+
+        try {
+          if (hasApi) {
+            const promptText =
+              'Anda ialah setiausaha mesyuarat profesional di Malaysia. ' +
+              'Analisis audio atau transkrip mesyuarat (Bahasa Melayu / English) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
+              '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"]}. ' +
+              'Jangan tambah teks markdown di luar JSON.';
+
+            let parsed = null;
+
+            if (state.api.proxyUrl) {
+              const payload = {
+                transcript: text,
+                language: el('langSelect').value,
+                model: state.api.model
+              };
+              if (hasAudio) {
+                payload.audioBase64 = await blobToBase64(state.audioBlob);
+                payload.mimeType = state.audioMime || 'audio/mp4';
+              }
+              const res = await fetch(state.api.proxyUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              if (!res.ok) throw new Error('Proksi pelayan memulangkan ralat ' + res.status);
+              parsed = await res.json();
+            } else {
+              const parts = [{ text: promptText }];
+              if (text) parts.push({ text: 'TRANSKRIP SEDIA ADA:\n' + text });
+              if (hasAudio) {
+                const mime = state.audioMime || 'audio/mp4';
+                if (state.audioBlob.size > 15 * 1024 * 1024) {
+                  label.textContent = 'Memuat naik audio panjang ke Gemini Files API...';
+                  const uploadUrl = 'https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=media&key=' + encodeURIComponent(state.api.apiKey);
+                  const upRes = await fetch(uploadUrl, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': mime,
+                      'X-Goog-Upload-Protocol': 'raw'
+                    },
+                    body: state.audioBlob
+                  });
+                  if (!upRes.ok) {
+                    const upErr = await upRes.text();
+                    throw new Error('Gagal muat naik audio panjang (' + upRes.status + '): ' + upErr.slice(0, 120));
+                  }
+                  const upJson = await upRes.json();
+                  let fileObj = upJson.file || upJson;
+                  if (!fileObj || !fileObj.uri) throw new Error('Gemini Files API tidak memulangkan URI fail.');
+
+                  // Poll until ACTIVE
+                  let tries = 0;
+                  while (fileObj.state === 'PROCESSING' && tries < 25) {
+                    label.textContent = 'Memproses audio panjang (' + (tries + 1) + ')...';
+                    await new Promise((r) => setTimeout(r, 2000));
+                    const stRes = await fetch('https://generativelanguage.googleapis.com/v1beta/' + fileObj.name + '?key=' + encodeURIComponent(state.api.apiKey));
+                    if (stRes.ok) fileObj = await stRes.json();
+                    tries += 1;
+                  }
+                  if (fileObj.state === 'FAILED') throw new Error('Pemprosesan fail audio di Gemini gagal.');
+                  label.textContent = 'Menjana transkrip & minit rasmi...';
+                  parts.push({
+                    file_data: {
+                      mime_type: fileObj.mimeType || mime,
+                      file_uri: fileObj.uri
+                    }
+                  });
+                } else {
+                  const b64 = await blobToBase64(state.audioBlob);
+                  parts.push({
+                    inline_data: {
+                      mime_type: mime,
+                      data: b64
+                    }
+                  });
+                }
+              }
+
+              const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+                encodeURIComponent(state.api.model || 'gemini-2.5-flash') +
+                ':generateContent?key=' + encodeURIComponent(state.api.apiKey);
+
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts }],
+                  generationConfig: { responseMimeType: 'application/json' }
+                })
+              });
+              if (!res.ok) {
+                const errText = await res.text();
+                throw new Error('Ralat API Gemini (' + res.status + '): ' + errText.slice(0, 120));
+              }
+              const json = await res.json();
+              const rawOut = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
+              if (!rawOut) throw new Error('Tiada jawapan diterima daripada Gemini.');
+              parsed = JSON.parse(rawOut.replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
+            }
+
+            applyStructuredMinutes(parsed);
+            showToast('Minit mesyuarat rasmi & peta minda berjaya dijana melalui Gemini AI!', 'success');
+          } else {
+            const localResult = parseTranscriptLocally(text);
+            applyStructuredMinutes(localResult);
+            showToast('Minit disusun daripada transkrip anda. Anda boleh sunting terus di bawah.', 'success');
+          }
+          el('minutesCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (err) {
+          showToast(err.message || 'Gagal menjana minit. Semak sambungan atau kunci API.', 'error');
+        } finally {
+          btn.disabled = false;
+          label.textContent = 'Jana Minit Rasmi & Peta Minda';
+        }
+      }
+
+      // ---------- Real .DOCX Export (with Logo & Letterhead) ----------
+      function dataUrlToUint8Array(dataUrl) {
+        const base64 = dataUrl.split(',')[1];
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      async function exportToDocx() {
+        const title = el('metaTitle').value.trim() || 'MINIT MESYUARAT';
+        const ref = el('metaRef').value.trim() || '-';
+        const dateVal = el('metaDate').value || todayIso;
+        const timeVal = el('metaTime').value.trim() || '-';
+        const venue = el('metaVenue').value.trim() || '-';
+        const chair = el('metaChair').value.trim() || '____________________';
+        const secretary = el('metaSecretary').value.trim() || '____________________';
+        const lh = state.letterhead;
+
+        const hadirList = state.attendees.filter((a) => a.status === 'Hadir');
+        const tidakHadirList = state.attendees.filter((a) => a.status !== 'Hadir');
+
+        if (!window.docx) {
+          showToast('Pustaka .docx sedang dimuat atau luar talian. Sila guna butang Cetak / PDF.', 'error');
+          return;
+        }
+
+        try {
+          const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, ImageRun, ShadingType } = window.docx;
+
+          const children = [];
+
+          // Letterhead with optional logo
+          const headerCells = [];
+          if (lh.logoDataUrl && lh.logoDataUrl.startsWith('data:image/')) {
+            headerCells.push(new TableCell({
+              width: { size: 18, type: WidthType.PERCENTAGE },
+              borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.SINGLE, size: 12, color: '0F172A' }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } },
+              children: [new Paragraph({
+                children: [new ImageRun({ data: dataUrlToUint8Array(lh.logoDataUrl), transformation: { width: 64, height: 64 } })]
+              })]
+            }));
+          }
+          headerCells.push(new TableCell({
+            width: { size: lh.logoDataUrl ? 82 : 100, type: WidthType.PERCENTAGE },
+            borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.SINGLE, size: 12, color: '0F172A' }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } },
+            children: [
+              new Paragraph({ children: [new TextRun({ text: (lh.orgName || 'NAMA SEKOLAH / ORGANISASI').toUpperCase(), bold: true, size: 26, font: 'Calibri' })] }),
+              ...(lh.orgAddress ? [new Paragraph({ children: [new TextRun({ text: lh.orgAddress, size: 20, font: 'Calibri' })] })] : []),
+              ...(lh.orgContact ? [new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: lh.orgContact, size: 18, color: '475569', font: 'Calibri' })] })] : [])
+            ]
+          }));
+
+          children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ children: headerCells })] }));
+          children.push(new Paragraph({ spacing: { before: 240, after: 160 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: title.toUpperCase(), bold: true, size: 26, font: 'Calibri' })] }));
+
+          // Metadata Table
+          const metaPairs = [
+            ['No. Rujukan', ref],
+            ['Tarikh', dateVal],
+            ['Masa', timeVal],
+            ['Tempat', venue],
+            ['Pengerusi', chair]
+          ];
+          children.push(new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: metaPairs.map(([k, v]) => new TableRow({
+              children: [
+                new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: k, bold: true, size: 22, font: 'Calibri' })] })] }),
+                new TableCell({ width: { size: 75, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: ': ' + v, size: 22, font: 'Calibri' })] })] })
+              ]
+            }))
+          }));
+
+          // Attendance
+          children.push(new Paragraph({ spacing: { before: 240, after: 80 }, children: [new TextRun({ text: 'KEHADIRAN (' + hadirList.length + ' Orang):', bold: true, size: 22, font: 'Calibri' })] }));
+          if (hadirList.length) {
+            hadirList.forEach((a, i) => {
+              children.push(new Paragraph({ indent: { left: 360 }, children: [new TextRun({ text: (i + 1) + '. ' + a.name, size: 21, font: 'Calibri' })] }));
+            });
+          } else {
+            children.push(new Paragraph({ indent: { left: 360 }, children: [new TextRun({ text: '- Tiada rekod kehadiran dimasukkan -', italics: true, size: 20, font: 'Calibri' })] }));
+          }
+          if (tidakHadirList.length) {
+            children.push(new Paragraph({ spacing: { before: 140, after: 60 }, children: [new TextRun({ text: 'TIDAK HADIR BERSEBAB:', bold: true, size: 22, font: 'Calibri' })] }));
+            tidakHadirList.forEach((a, i) => {
+              children.push(new Paragraph({ indent: { left: 360 }, children: [new TextRun({ text: (i + 1) + '. ' + a.name, size: 21, font: 'Calibri' })] }));
+            });
+          }
+
+          // 1.0 & 2.0
+          children.push(new Paragraph({ spacing: { before: 240, after: 60 }, children: [new TextRun({ text: '1.0 UCAPAN PENGERUSI', bold: true, size: 22, font: 'Calibri' })] }));
+          children.push(new Paragraph({ children: [new TextRun({ text: el('secChairSpeech').value.trim() || '-', size: 21, font: 'Calibri' })] }));
+
+          children.push(new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: '2.0 PENGESAHAN MINIT MESYUARAT LALU', bold: true, size: 22, font: 'Calibri' })] }));
+          children.push(new Paragraph({ children: [new TextRun({ text: el('secConfirmPrev').value.trim() || '-', size: 21, font: 'Calibri' })] }));
+
+          // 3.0 Perkara Berbangkit
+          children.push(new Paragraph({ spacing: { before: 220, after: 80 }, children: [new TextRun({ text: '3.0 PERKARA-PERKARA BERBANGKIT', bold: true, size: 22, font: 'Calibri' })] }));
+          children.push(new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+              new TableRow({
+                children: ['Bil', 'Perkara Berbangkit', 'Maklum Balas / Status', 'Tindakan'].map((h) => new TableCell({
+                  shading: { fill: 'E2E8F0', type: ShadingType.CLEAR },
+                  children: [new Paragraph({ children: [new TextRun({ text: h, bold: true, size: 20, font: 'Calibri' })] })]
+                }))
+              }),
+              ...state.arising.map((r, i) => new TableRow({
+                children: [
+                  '3.' + (i + 1),
+                  r.item || '-',
+                  r.status || '-',
+                  r.action || 'Makluman'
+                ].map((txt) => new TableCell({
+                  children: [new Paragraph({ children: [new TextRun({ text: txt, size: 20, font: 'Calibri' })] })]
+                }))
+              }))
+            ]
+          }));
+
+          // 4.0 Keputusan & Lajur Tindakan
+          children.push(new Paragraph({ spacing: { before: 220, after: 80 }, children: [new TextRun({ text: '4.0 PERBINCANGAN, KEPUTUSAN & LAJUR TINDAKAN', bold: true, size: 22, font: 'Calibri' })] }));
+          children.push(new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+              new TableRow({
+                children: ['Bil', 'Agenda / Isu', 'Keputusan Mesyuarat', 'Tindakan (PIC & Tarikh)'].map((h) => new TableCell({
+                  shading: { fill: '064E3B', type: ShadingType.CLEAR },
+                  children: [new Paragraph({ children: [new TextRun({ text: h, bold: true, color: 'FFFFFF', size: 20, font: 'Calibri' })] })]
+                }))
+              }),
+              ...state.decisions.map((r, i) => new TableRow({
+                children: [
+                  '4.' + (i + 1),
+                  r.agenda || '-',
+                  r.decision || '-',
+                  r.action || 'Makluman'
+                ].map((txt) => new TableCell({
+                  children: [new Paragraph({ children: [new TextRun({ text: txt, size: 20, font: 'Calibri' })] })]
+                }))
+              }))
+            ]
+          }));
+
+          // 5.0 Penangguhan
+          children.push(new Paragraph({ spacing: { before: 220, after: 60 }, children: [new TextRun({ text: '5.0 HAL-HAL LAIN & PENANGGUHAN', bold: true, size: 22, font: 'Calibri' })] }));
+          children.push(new Paragraph({ children: [new TextRun({ text: el('secClosing').value.trim() || '-', size: 21, font: 'Calibri' })] }));
+
+          // Signature Block
+          children.push(new Paragraph({ spacing: { before: 400 }, children: [] }));
+          children.push(new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [new TableRow({
+              children: [
+                new TableCell({
+                  width: { size: 50, type: WidthType.PERCENTAGE },
+                  borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } },
+                  children: [
+                    new Paragraph({ children: [new TextRun({ text: 'Disediakan oleh,', size: 20, font: 'Calibri' })] }),
+                    new Paragraph({ spacing: { before: 480 }, children: [new TextRun({ text: '................................................', size: 20, font: 'Calibri' })] }),
+                    new Paragraph({ children: [new TextRun({ text: '(' + secretary + ')', bold: true, size: 20, font: 'Calibri' })] }),
+                    new Paragraph({ children: [new TextRun({ text: 'Pencatat / Setiausaha Mesyuarat', size: 19, font: 'Calibri' })] })
+                  ]
+                }),
+                new TableCell({
+                  width: { size: 50, type: WidthType.PERCENTAGE },
+                  borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } },
+                  children: [
+                    new Paragraph({ children: [new TextRun({ text: 'Disahkan oleh,', size: 20, font: 'Calibri' })] }),
+                    new Paragraph({ spacing: { before: 480 }, children: [new TextRun({ text: '................................................', size: 20, font: 'Calibri' })] }),
+                    new Paragraph({ children: [new TextRun({ text: '(' + chair + ')', bold: true, size: 20, font: 'Calibri' })] }),
+                    new Paragraph({ children: [new TextRun({ text: 'Pengerusi Mesyuarat', size: 19, font: 'Calibri' })] })
+                  ]
+                })
+              ]
+            })]
+          }));
+
+          const doc = new Document({ sections: [{ properties: {}, children }] });
+          const blob = await Packer.toBlob(doc);
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'Minit-Mesyuarat-' + dateVal + '.docx';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Fail .docx rasmi berjaya dimuat turun!', 'success');
+        } catch (err) {
+          showToast('Ralat menjana .docx: ' + err.message, 'error');
+        }
+      }
+
+      // ---------- PNG Export for Mind Map / Kad Story (9:16) ----------
+      function downloadVisualPng() {
+        const isStory = state.visualMode === 'story';
+        const svgEl = el(isStory ? 'storySvg' : 'mindmapSvg');
+        const svgData = new XMLSerializer().serializeToString(svgEl);
+        const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          canvas.width = isStory ? 1080 : 1840;
+          canvas.height = isStory ? 1920 : 840;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = isStory ? '#064e3b' : '#f8faf9';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          const pngUrl = canvas.toDataURL('image/png');
+          const a = document.createElement('a');
+          a.href = pngUrl;
+          a.download = (isStory ? 'Story-Minit-' : 'Peta-Minda-') + (el('metaDate').value || todayIso) + '.png';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast(isStory ? 'Kad Story 9:16 (1080×1920) berjaya dimuat turun!' : 'Imej PNG peta minda berjaya dimuat turun!', 'success');
+        };
+        img.src = url;
+      }
+
+      // ---------- Archive (Monthly Filter & Keyword Search) ----------
+      function collectCurrentRecord() {
+        const dateVal = el('metaDate').value || todayIso;
+        return {
+          id: state.currentId,
+          monthKey: dateVal.slice(0, 7),
+          updatedAt: new Date().toISOString(),
+          title: el('metaTitle').value.trim() || 'Mesyuarat Tanpa Tajuk',
+          ref: el('metaRef').value.trim(),
+          date: dateVal,
+          time: el('metaTime').value.trim(),
+          venue: el('metaVenue').value.trim(),
+          chair: el('metaChair').value.trim(),
+          secretary: el('metaSecretary').value.trim(),
+          attendees: state.attendees.slice(),
+          transcript: el('transcriptBox').value,
+          chairSpeech: el('secChairSpeech').value,
+          confirmPrev: el('secConfirmPrev').value,
+          arising: state.arising.slice(),
+          decisions: state.decisions.slice(),
+          closing: el('secClosing').value
+        };
+      }
+
+      function loadRecordIntoForm(rec) {
+        state.currentId = rec.id;
+        el('metaTitle').value = rec.title || '';
+        el('metaRef').value = rec.ref || '';
+        el('metaDate').value = rec.date || todayIso;
+        el('metaTime').value = rec.time || '';
+        el('metaVenue').value = rec.venue || '';
+        el('metaChair').value = rec.chair || '';
+        el('metaSecretary').value = rec.secretary || '';
+        state.attendees = Array.isArray(rec.attendees) ? rec.attendees.slice() : [];
+        el('transcriptBox').value = rec.transcript || '';
+        el('secChairSpeech').value = rec.chairSpeech || '';
+        el('secConfirmPrev').value = rec.confirmPrev || '';
+        state.arising = Array.isArray(rec.arising) && rec.arising.length ? rec.arising.slice() : [{ item: '', status: '', action: '' }];
+        state.decisions = Array.isArray(rec.decisions) && rec.decisions.length ? rec.decisions.slice() : [{ agenda: '', decision: '', action: '' }];
+        el('secClosing').value = rec.closing || '';
+
+        updateWordCount();
+        renderAttendees();
+        renderArisingTable();
+        renderDecisionTable();
+        renderMindMap();
+        el('drawerArchive').classList.add('hidden');
+        showToast('Minit dibuka daripada arkib.', 'success');
+      }
+
+      async function refreshArchiveUI() {
+        state.archive = await getAllArchive();
+        el('archiveCountBadge').textContent = String(state.archive.length);
+
+        // Populate month filter
+        const monthSel = el('archiveMonthFilter');
+        const currentMonthVal = monthSel.value || 'ALL';
+        const months = Array.from(new Set(state.archive.map((r) => r.monthKey).filter(Boolean))).sort().reverse();
+        monthSel.innerHTML = '<option value="ALL">Semua Bulan (' + state.archive.length + ')</option>';
+        months.forEach((mk) => {
+          const opt = document.createElement('option');
+          opt.value = mk;
+          opt.textContent = mk;
+          monthSel.appendChild(opt);
+        });
+        monthSel.value = months.includes(currentMonthVal) ? currentMonthVal : 'ALL';
+
+        renderArchiveList();
+      }
+
+      function renderArchiveList() {
+        const listEl = el('archiveList');
+        const q = (el('archiveSearchInput').value || '').trim().toLowerCase();
+        const m = el('archiveMonthFilter').value || 'ALL';
+
+        const filtered = state.archive.filter((rec) => {
+          if (m !== 'ALL' && rec.monthKey !== m) return false;
+          if (!q) return true;
+          const hay = JSON.stringify([rec.title, rec.ref, rec.chair, rec.transcript, rec.arising, rec.decisions]).toLowerCase();
+          return hay.includes(q);
+        });
+
+        listEl.innerHTML = '';
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="text-center py-10 text-xs text-slate-500">Tiada rekod minit ditemui dalam arkib. Klik <strong>Simpan Arkib</strong> untuk menyimpan mesyuarat semasa.</div>';
+          return;
+        }
+
+        filtered.forEach((rec) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-200 p-3.5 hover:border-emerald-400 transition space-y-2 bg-white';
+          card.innerHTML =
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="text-sm font-bold text-slate-900 truncate">' + escXml(rec.title) + '</div>' +
+                '<div class="text-xs text-slate-500">' + escXml(rec.date) + ' · ' + (rec.decisions ? rec.decisions.length : 0) + ' agenda</div>' +
+              '</div>' +
+              '<button type="button" class="btn-del-arc text-xs text-red-600 hover:underline shrink-0">Padam</button>' +
+            '</div>' +
+            '<div class="flex items-center gap-2 pt-1">' +
+              '<button type="button" class="btn-open-arc flex-1 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100">Buka &amp; Sunting</button>' +
+            '</div>';
+
+          card.querySelector('.btn-open-arc').addEventListener('click', () => loadRecordIntoForm(rec));
+          card.querySelector('.btn-del-arc').addEventListener('click', async () => {
+            await deleteArchiveItem(rec.id);
+            await refreshArchiveUI();
+            showToast('Rekod dipadam daripada arkib.');
+          });
+          listEl.appendChild(card);
+        });
+      }
+
+      // ---------- Event Listeners ----------
+      el('btnRecord').addEventListener('click', () => {
+        if (state.isRecording) stopRecording();
+        else startRecording();
+      });
+
+      el('btnClearSession').addEventListener('click', () => {
+        if (state.isRecording) stopRecording();
+        state.currentId = 'mt_' + Date.now();
+        el('metaTitle').value = '';
+        el('metaRef').value = '';
+        el('metaDate').value = todayIso;
+        el('metaTime').value = '';
+        el('metaVenue').value = '';
+        el('metaChair').value = '';
+        el('metaSecretary').value = '';
+        state.attendees = [];
+        state.arising = [{ item: '', status: '', action: '' }];
+        state.decisions = [{ agenda: '', decision: '', action: '' }];
+        state.audioBlob = null;
+        el('audioPlayerWrap').classList.add('hidden');
+        el('transcriptBox').value = '';
+        el('secChairSpeech').value = '';
+        el('secConfirmPrev').value = '';
+        el('secClosing').value = '';
+        el('recTimer').textContent = '00:00';
+        el('recStatusLabel').textContent = 'Sedia untuk merakam';
+        updateWordCount();
+        renderAttendees();
+        renderArisingTable();
+        renderDecisionTable();
+        renderMindMap();
+        showToast('Sesi baharu dibuka.');
+      });
+
+      el('btnAddAttendee').addEventListener('click', addAttendeesFromInput);
+      el('attendeeInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addAttendeesFromInput();
+        }
+      });
+
+      el('transcriptBox').addEventListener('input', updateWordCount);
+      el('metaTitle').addEventListener('input', renderMindMap);
+      el('metaDate').addEventListener('change', renderMindMap);
+
+      el('btnCopyTranscript').addEventListener('click', async () => {
+        const text = el('transcriptBox').value;
+        if (!text) return showToast('Tiada teks untuk disalin.');
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Transkrip disalin!', 'success');
+        } catch (e) {
+          el('transcriptBox').select();
+          document.execCommand('copy');
+          showToast('Transkrip disalin!', 'success');
+        }
+      });
+
+      el('btnAddArising').addEventListener('click', () => {
+        state.arising.push({ item: '', status: '', action: '' });
+        renderArisingTable();
+      });
+
+      el('btnAddDecision').addEventListener('click', () => {
+        state.decisions.push({ agenda: '', decision: '', action: '' });
+        renderDecisionTable();
+      });
+
+      el('btnGenerateMinutes').addEventListener('click', generateMinutesWithAI);
+      el('btnExportDocx').addEventListener('click', exportToDocx);
+      el('btnPrintMinutes').addEventListener('click', () => window.print());
+      el('btnDownloadPng').addEventListener('click', downloadVisualPng);
+      el('metaTime').addEventListener('input', renderStoryCard);
+      el('metaVenue').addEventListener('input', renderStoryCard);
+
+      function setVisualMode(mode) {
+        state.visualMode = mode;
+        const isStory = mode === 'story';
+        el('mindmapContainer').classList.toggle('hidden', isStory);
+        el('storyContainer').classList.toggle('hidden', !isStory);
+        el('btnModeMindmap').className = isStory
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-emerald-900 shadow-xs transition';
+        el('btnModeStory').className = isStory
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-emerald-900 shadow-xs transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        renderStoryCard();
+      }
+
+      el('btnModeMindmap').addEventListener('click', () => setVisualMode('mindmap'));
+      el('btnModeStory').addEventListener('click', () => setVisualMode('story'));
+      el('visualThemeSelect').addEventListener('change', (e) => {
+        state.visualTheme = e.target.value;
+        renderStoryCard();
+      });
+
+      el('btnSaveArchive').addEventListener('click', async () => {
+        const rec = collectCurrentRecord();
+        await putArchiveItem(rec);
+        await refreshArchiveUI();
+        showToast('Minit disimpan ke arkib bulan ' + rec.monthKey + '.', 'success');
+      });
+
+      // Modals & Drawer toggles
+      el('btnOpenLetterhead').addEventListener('click', () => {
+        el('orgNameInput').value = state.letterhead.orgName || '';
+        el('orgAddressInput').value = state.letterhead.orgAddress || '';
+        el('orgContactInput').value = state.letterhead.orgContact || '';
+        renderLetterhead();
+        el('modalLetterhead').classList.remove('hidden');
+      });
+
+      el('logoFileInput').addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.letterhead.logoDataUrl = String(reader.result || '');
+          renderLetterhead();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      el('btnRemoveLogo').addEventListener('click', () => {
+        state.letterhead.logoDataUrl = '';
+        renderLetterhead();
+      });
+
+      el('btnSaveLetterhead').addEventListener('click', () => {
+        state.letterhead.orgName = el('orgNameInput').value.trim();
+        state.letterhead.orgAddress = el('orgAddressInput').value.trim();
+        state.letterhead.orgContact = el('orgContactInput').value.trim();
+        safeSet('nm_letterhead', state.letterhead);
+        renderLetterhead();
+        renderStoryCard();
+        el('modalLetterhead').classList.add('hidden');
+        showToast('Kepala surat & logo disimpan.', 'success');
+      });
+
+      el('btnOpenApi').addEventListener('click', () => {
+        el('apiKeyInput').value = state.api.apiKey || '';
+        el('proxyUrlInput').value = state.api.proxyUrl || '';
+        el('modelSelect').value = state.api.model || 'gemini-2.5-flash';
+        el('modalApi').classList.remove('hidden');
+      });
+
+      el('btnSaveApi').addEventListener('click', () => {
+        state.api.apiKey = el('apiKeyInput').value.trim();
+        state.api.proxyUrl = el('proxyUrlInput').value.trim();
+        state.api.model = el('modelSelect').value;
+        safeSet('nm_api_cfg', state.api);
+        renderApiIndicator();
+        el('modalApi').classList.add('hidden');
+        showToast('Tetapan sambungan AI disimpan.', 'success');
+      });
+
+      el('btnOpenArchive').addEventListener('click', async () => {
+        await refreshArchiveUI();
+        el('drawerArchive').classList.remove('hidden');
+      });
+
+      el('archiveSearchInput').addEventListener('input', renderArchiveList);
+      el('archiveMonthFilter').addEventListener('change', renderArchiveList);
+
+      el('btnExportBackup').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.archive, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'arkib-minit-notaminda-' + todayIso + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Backup JSON arkib dimuat turun.', 'success');
+      });
+
+      el('importBackupInput').addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const list = JSON.parse(String(reader.result || '[]'));
+            if (!Array.isArray(list)) throw new Error('Format JSON tidak sah');
+            for (const item of list) {
+              if (item && item.id) await putArchiveItem(item);
+            }
+            await refreshArchiveUI();
+            showToast('Arkib berjaya diimport (' + list.length + ' rekod).', 'success');
+          } catch (e) {
+            showToast('Fail backup tidak sah.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el(btn.dataset.close).classList.add('hidden');
+        });
+      });
+
+      // ---------- Init ----------
+      el('metaDate').value = todayIso;
+      renderLetterhead();
+      renderApiIndicator();
+      renderAttendees();
+      renderArisingTable();
+      renderDecisionTable();
+      renderMindMap();
+      refreshArchiveUI();
+    })();
+  </script>
+</body>
+</html>

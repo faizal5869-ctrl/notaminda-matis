@@ -1,0 +1,7 @@
+{
+  "name": "notaminda-minit-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NotaMinda AI dengan modul Minit Mesyuarat Rasmi (.docx), Kepala Surat, Arkib Bulanan & Peta Minda."
+}
