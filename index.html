@@ -263,11 +263,11 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="space-y-1.5">
           <label for="secChairSpeech" class="block text-sm font-bold text-slate-900">1.0 Ucapan Pengerusi</label>
-          <textarea id="secChairSpeech" rows="3" placeholder="Ringkasan ucapan aluan pengerusi dan objektif mesyuarat..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+          <textarea id="secChairSpeech" rows="4" placeholder="Ringkasan ucapan aluan pengerusi dan objektif mesyuarat..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
         </div>
         <div class="space-y-1.5">
           <label for="secConfirmPrev" class="block text-sm font-bold text-slate-900">2.0 Pengesahan Minit Mesyuarat Lalu</label>
-          <textarea id="secConfirmPrev" rows="3" placeholder="Dicadang untuk disahkan oleh [Nama] dan disokong oleh [Nama] tanpa pindaan / dengan pindaan..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+          <textarea id="secConfirmPrev" rows="4" placeholder="Dicadang untuk disahkan oleh [Nama] dan disokong oleh [Nama] tanpa pindaan / dengan pindaan..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
         </div>
       </div>
 
@@ -385,6 +385,11 @@
         <div>
           <label for="orgContactInput" class="block text-xs font-semibold text-slate-600 mb-1">No. Telefon / Emel / Laman Web</label>
           <input id="orgContactInput" type="text" placeholder="Tel: 09-XXXXXXX | Emel: admin@sekolah.edu.my" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="orgGlossaryInput" class="block text-xs font-semibold text-slate-600 mb-1">Kamus Nama Khas / Glosari (Untuk Ketepatan Transkrip AI)</label>
+          <textarea id="orgGlossaryInput" rows="3" placeholder="Contoh: Madinatul Huffaz, MATIS, Dewan Syahadah, Program IBC, nama ustaz/guru (pisahkan dengan koma)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1">Nama organisasi di atas dan senarai kehadiran juga dihantar automatik ke AI supaya tidak tersalah eja.</p>
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
@@ -568,7 +573,8 @@
           orgName: '',
           orgAddress: '',
           orgContact: '',
-          logoDataUrl: ''
+          logoDataUrl: '',
+          glossary: ''
         }),
         api: (function () {
           const saved = safeGet('nm_api_cfg', {
@@ -1170,11 +1176,22 @@
 
         try {
           if (hasApi) {
+            const glossaryItems = [];
+            if (state.letterhead.orgName) glossaryItems.push(state.letterhead.orgName);
+            if (state.letterhead.glossary) glossaryItems.push(state.letterhead.glossary);
+            if (el('metaTitle').value.trim()) glossaryItems.push(el('metaTitle').value.trim());
+            if (el('metaVenue').value.trim()) glossaryItems.push(el('metaVenue').value.trim());
+            if (state.attendees.length) glossaryItems.push(state.attendees.map((a) => a.name).join(', '));
+            const glossaryNote = glossaryItems.length
+              ? ' KONTEKS & KAMUS NAMA KHAS (WAJIB gunakan ejaan tepat ini jika disebut atau bunyinya hampir sama dalam audio): ' + glossaryItems.join('; ') + '.'
+              : '';
+
             const promptText =
               'Anda ialah setiausaha mesyuarat profesional di Malaysia. ' +
               'Analisis audio atau transkrip mesyuarat (Bahasa Melayu / English) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
-              '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"]}. ' +
-              'Jangan tambah teks markdown di luar JSON.';
+              '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"]}.' +
+              glossaryNote +
+              ' Jangan tambah teks markdown di luar JSON.';
 
             let parsed = null;
 
@@ -1182,7 +1199,8 @@
               const payload = {
                 transcript: text,
                 language: el('langSelect').value,
-                model: state.api.model
+                model: state.api.model,
+                glossary: glossaryItems.join('; ')
               };
               if (hasAudio) {
                 payload.audioBase64 = await blobToBase64(state.audioBlob);
@@ -1749,6 +1767,7 @@
         el('orgNameInput').value = state.letterhead.orgName || '';
         el('orgAddressInput').value = state.letterhead.orgAddress || '';
         el('orgContactInput').value = state.letterhead.orgContact || '';
+        el('orgGlossaryInput').value = state.letterhead.glossary || '';
         renderLetterhead();
         el('modalLetterhead').classList.remove('hidden');
       });
@@ -1773,6 +1792,7 @@
         state.letterhead.orgName = el('orgNameInput').value.trim();
         state.letterhead.orgAddress = el('orgAddressInput').value.trim();
         state.letterhead.orgContact = el('orgContactInput').value.trim();
+        state.letterhead.glossary = el('orgGlossaryInput').value.trim();
         safeSet('nm_letterhead', state.letterhead);
         renderLetterhead();
         renderStoryCard();
