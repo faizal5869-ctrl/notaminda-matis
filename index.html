@@ -338,15 +338,14 @@
     <section class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-bold text-slate-900">5. Visual Ringkasan: Peta Minda, Sketchnote, Story &amp; Poster AI</h2>
-          <p class="text-xs text-slate-500">Pilih gaya visual pilihan anda—ejaan 100% tepat untuk Vektor, atau jana ilustrasi lukisan tangan penuh melalui Poster AI.</p>
+          <h2 class="text-base font-bold text-slate-900">5. Visual Ringkasan: Peta Minda, Sketchnote &amp; Kad Story (9:16)</h2>
+          <p class="text-xs text-slate-500">Pilih gaya visual pilihan anda—semuanya siap logo MATIS, ejaan 100% tepat, dan boleh dimuat turun sebagai PNG.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 gap-0.5">
             <button id="btnModeMindmap" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-emerald-900 shadow-xs transition">Peta Minda</button>
             <button id="btnModeSketch" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Sketchnote</button>
             <button id="btnModeStory" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Kad Story (9:16)</button>
-            <button id="btnModeAiPoster" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Poster AI</button>
           </div>
           <select id="visualThemeSelect" aria-label="Tema Warna Visual" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700">
             <option value="emerald">Tema Zamrud</option>
@@ -371,27 +370,7 @@
         <svg id="storySvg" viewBox="0 0 540 960" class="w-full max-w-[340px] h-auto rounded-2xl shadow-md" xmlns="http://www.w3.org/2000/svg"></svg>
       </div>
 
-      <div id="aiPosterContainer" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="space-y-0.5">
-            <div class="text-sm font-bold text-slate-900">Jana Poster Ilustrasi Sketchnote AI (Nano Banana)</div>
-            <div class="text-xs text-slate-600">Melukis poster nota lukisan tangan penuh berdasarkan rumusan ceramah/mesyuarat semasa.</div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="aiPosterRatio" aria-label="Nisbah Poster AI" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700">
-              <option value="9:16">Menegak 9:16 (Story)</option>
-              <option value="1:1">Segi Empat 1:1 (Poster)</option>
-            </select>
-            <button id="btnGenAiPoster" type="button" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold shadow-xs transition disabled:opacity-60">
-              <span id="btnGenAiPosterLabel">Jana Ilustrasi AI</span>
-            </button>
-          </div>
-        </div>
-        <div id="aiPosterPreviewWrap" class="rounded-xl border border-dashed border-emerald-300 bg-white min-h-[260px] flex flex-col items-center justify-center p-4 text-center">
-          <img id="aiPosterImg" alt="Poster Ilustrasi AI" class="hidden max-h-[540px] w-auto rounded-xl shadow-md" />
-          <p id="aiPosterPlaceholder" class="text-xs text-slate-500 max-w-md">Klik <strong>Jana Ilustrasi AI</strong> selepas nota dijana untuk menghasilkan poster gaya lukisan tangan artistik. Klik <strong>Muat Turun PNG</strong> di atas untuk menyimpan hasilnya.</p>
-        </div>
-      </div>
+
     </section>
   </main>
 
@@ -652,8 +631,7 @@
         docMode: 'meeting',
         mindMap: null,
         visualMode: 'mindmap',
-        visualTheme: 'emerald',
-        aiPosterDataUrl: ''
+        visualTheme: 'emerald'
       };
 
       // ---------- DOM Elements ----------
@@ -1110,95 +1088,6 @@
         // Footer
         s.push('<text x="500" y="968" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="' + subInk + '">' + escXml((lh.orgName || 'NotaMinda AI') + ' · Sketchnote Visual') + '</text>');
         svg.innerHTML = s.join('');
-      }
-
-      async function generateAiPoster() {
-        const hasApi = Boolean(state.api.apiKey || state.api.proxyUrl);
-        if (!hasApi) {
-          showToast('Sila tetapkan Kunci API Gemini atau guna versi Vercel untuk menjana Poster AI.', 'error');
-          return;
-        }
-        const btn = el('btnGenAiPoster');
-        const lbl = el('btnGenAiPosterLabel');
-        btn.disabled = true;
-        lbl.textContent = 'Sedang melukis poster AI...';
-
-        try {
-          const isLec = state.docMode === 'lecture';
-          const title = el('metaTitle').value.trim() || (isLec ? 'Nota Ceramah' : 'Minit Mesyuarat');
-          const ratio = el('aiPosterRatio').value || '9:16';
-          const mm = state.mindMap || {};
-          const pts = []
-            .concat(mm.q1 || [], mm.q2 || [], mm.q3 || [], mm.q4 || [])
-            .filter(Boolean)
-            .slice(0, 8);
-          if (!pts.length) {
-            state.decisions.forEach((d) => { if (d.agenda) pts.push(d.agenda); });
-          }
-
-          const imgPrompt =
-            'Create a vibrant, clean hand-drawn sketchnote visual summary poster on warm cream notebook paper in Bahasa Melayu. ' +
-            'Central hand-drawn open book with bold clean handwritten title: "' + title + '". ' +
-            'Radiating dashed arrows pointing to 4 neat pastel highlighted sections with simple minimalist doodle icons (no human faces). ' +
-            'Include these exact short Malay key points spelled accurately: ' + (pts.join(' | ') || title) + '. ' +
-            'Style: neat Islamic/educational graphic recording sketchnote, crisp black ink outlines, yellow/blue/green/orange marker highlights, high readability, uncluttered layout, no garbled text, no watermarks.';
-
-          let dataUrl = '';
-
-          if (state.api.proxyUrl && !state.api.apiKey) {
-            const posterEndpoint = state.api.proxyUrl.replace(/transcribe\/?$/, 'generate-poster');
-            const res = await fetch(posterEndpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ prompt: imgPrompt, aspectRatio: ratio })
-            });
-            const body = await res.json();
-            if (!res.ok) throw new Error(body.error || 'Gagal menjana poster AI (' + res.status + ')');
-            dataUrl = body.dataUrl;
-          } else {
-            const imgModels = ['gemini-nano-banana-2.1', 'gemini-3.1-flash-lite-image', 'gemini-3.1-flash-image'];
-            let lastErr = '';
-            for (const m of imgModels) {
-              const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent?key=' + encodeURIComponent(state.api.apiKey);
-              const res = await fetch(endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  contents: [{ parts: [{ text: imgPrompt }] }],
-                  generationConfig: {
-                    responseModalities: ['IMAGE'],
-                    imageConfig: { aspectRatio: ratio }
-                  }
-                })
-              });
-              if (res.ok) {
-                const j = await res.json();
-                const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || [];
-                const imgPart = parts.find((pt) => pt.inlineData && pt.inlineData.data);
-                if (imgPart) {
-                  dataUrl = 'data:' + (imgPart.inlineData.mimeType || 'image/png') + ';base64,' + imgPart.inlineData.data;
-                  break;
-                }
-              } else {
-                const t = await res.text();
-                lastErr = 'Ralat Poster AI (' + res.status + '): ' + t.slice(0, 140);
-                if (res.status !== 404) break;
-              }
-            }
-            if (!dataUrl) throw new Error(lastErr || 'Penjanaan imej AI memerlukan pelan bil aktif pada Kunci API Gemini. Guna mod Sketchnote Vektor (percuma & ejaan tepat).');
-          }
-
-          state.aiPosterDataUrl = dataUrl;
-          el('aiPosterImg').src = dataUrl;
-          el('aiPosterImg').classList.remove('hidden');
-          el('aiPosterPlaceholder').classList.add('hidden');
-          showToast('Poster Ilustrasi AI berjaya dijana!', 'success');
-        } catch (err) {
-          showToast(err.message || 'Gagal menjana Poster AI.', 'error');
-        } finally {
-          btn.disabled = false;
-          lbl.textContent = 'Jana Ilustrasi AI';
-        }
       }
 
       function wrapLines(text, maxChars, maxLines) {
@@ -1907,21 +1796,6 @@
       // ---------- PNG Export for Mind Map / Kad Story (9:16) ----------
       function downloadVisualPng() {
         const dateVal = el('metaDate').value || todayIso;
-        if (state.visualMode === 'aiposter') {
-          if (!state.aiPosterDataUrl) {
-            showToast('Sila klik Jana Ilustrasi AI dahulu sebelum muat turun.', 'error');
-            return;
-          }
-          const a = document.createElement('a');
-          a.href = state.aiPosterDataUrl;
-          a.download = 'Poster-AI-' + dateVal + '.png';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          showToast('Poster Ilustrasi AI berjaya dimuat turun!', 'success');
-          return;
-        }
-
         const isStory = state.visualMode === 'story';
         const isSketch = state.visualMode === 'sketch';
         const svgEl = el(isStory ? 'storySvg' : isSketch ? 'sketchSvg' : 'mindmapSvg');
@@ -2152,11 +2026,9 @@
         el('mindmapContainer').classList.toggle('hidden', mode !== 'mindmap');
         el('sketchContainer').classList.toggle('hidden', mode !== 'sketch');
         el('storyContainer').classList.toggle('hidden', mode !== 'story');
-        el('aiPosterContainer').classList.toggle('hidden', mode !== 'aiposter');
         el('btnModeMindmap').className = mode === 'mindmap' ? activeCls : idleCls;
         el('btnModeSketch').className = mode === 'sketch' ? activeCls : idleCls;
         el('btnModeStory').className = mode === 'story' ? activeCls : idleCls;
-        el('btnModeAiPoster').className = mode === 'aiposter' ? activeCls : idleCls;
         renderMindMap();
       }
 
@@ -2202,8 +2074,6 @@
       el('btnModeMindmap').addEventListener('click', () => setVisualMode('mindmap'));
       el('btnModeSketch').addEventListener('click', () => setVisualMode('sketch'));
       el('btnModeStory').addEventListener('click', () => setVisualMode('story'));
-      el('btnModeAiPoster').addEventListener('click', () => setVisualMode('aiposter'));
-      el('btnGenAiPoster').addEventListener('click', generateAiPoster);
       el('visualThemeSelect').addEventListener('change', (e) => {
         state.visualTheme = e.target.value;
         renderMindMap();
