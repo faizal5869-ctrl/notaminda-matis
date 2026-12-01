@@ -7,11 +7,54 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Patrick+Hand&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Patrick+Hand&display=swap');
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f4f7f5;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f6f3;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 48%),
+        radial-gradient(at 100% 10%, rgba(245, 158, 11, 0.10) 0px, transparent 42%),
+        radial-gradient(at 50% 100%, rgba(6, 78, 59, 0.06) 0px, transparent 50%);
+      background-attachment: fixed;
       color: #0f172a;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(6, 78, 59, 0.09);
+      box-shadow: 0 10px 30px -12px rgba(6, 78, 59, 0.10), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+    }
+    .studio-deck {
+      background: linear-gradient(145deg, #064e3b 0%, #042f2e 55%, #0f172a 100%);
+      box-shadow: 0 18px 38px -14px rgba(4, 47, 46, 0.45);
+    }
+    .hero-banner {
+      background: linear-gradient(125deg, #064e3b 0%, #0f766e 60%, #115e59 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.09;
+      background-image: radial-gradient(#fde68a 1.4px, transparent 1.4px);
+      background-size: 20px 20px;
+      pointer-events: none;
+    }
+    .step-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #059669, #065f46);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 4px 10px -2px rgba(5, 150, 105, 0.45);
+      flex-shrink: 0;
     }
     .pulse-ring {
       animation: pulseRing 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
@@ -37,35 +80,36 @@
 </head>
 <body class="min-h-screen antialiased">
   <!-- Top Bar -->
-  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-emerald-900/10">
+  <header class="no-print sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-emerald-900/10 shadow-xs">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center shrink-0 font-bold text-sm">
-          NM
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-800 to-teal-900 p-1 shadow-sm flex items-center justify-center shrink-0 border border-amber-400/40 overflow-hidden">
+          <img id="navLogoImg" alt="MATIS" class="hidden w-full h-full object-contain" />
+          <span id="navLogoText" class="text-amber-300 font-extrabold text-sm">NM</span>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">NotaMinda AI</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Minit Rasmi</span>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">NotaMinda AI</h1>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gradient-to-r from-amber-100 to-emerald-100 text-emerald-900 border border-emerald-200/80">Edisi MATIS</span>
           </div>
-          <p class="text-xs text-slate-500 truncate hidden sm:block">Rakam · Transkrip BM/EN · Minit .docx · Peta Minda</p>
+          <p class="text-[11px] text-slate-500 truncate hidden sm:block font-medium">Studio Rakaman Pintar · Minit .docx · Peta Minda · Sketchnote</p>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="btnOpenLetterhead" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+        <button id="btnOpenLetterhead" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/60 shadow-2xs transition">
           <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
           <span class="hidden md:inline">Kepala Surat</span>
         </button>
 
-        <button id="btnOpenArchive" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+        <button id="btnOpenArchive" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/60 shadow-2xs transition">
           <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
           <span>Arkib</span>
-          <span id="archiveCountBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-emerald-700 text-white">0</span>
+          <span id="archiveCountBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold bg-emerald-700 text-white">0</span>
         </button>
 
-        <button id="btnOpenApi" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium border border-emerald-700/20 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 transition">
-          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+        <button id="btnOpenApi" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-700/25 bg-emerald-50 text-emerald-950 hover:bg-emerald-100 shadow-2xs transition">
+          <span id="apiDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white"></span>
           <span class="hidden sm:inline">API AI</span>
         </button>
       </div>
@@ -77,92 +121,101 @@
     <!-- Toast Banner -->
     <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900 transition"></div>
 
-    <!-- MODE SWITCHER: Minit Mesyuarat vs Nota Ceramah / Kuliah -->
-    <div class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Pilih Mod:</span>
-        <div class="inline-flex rounded-xl bg-slate-100 p-1">
-          <button id="btnDocModeMeeting" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-800 text-white shadow-xs transition">Minit Mesyuarat</button>
-          <button id="btnDocModeLecture" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">Nota Ceramah &amp; Kuliah</button>
+    <!-- MODE SWITCHER HERO BANNER -->
+    <div class="no-print hero-banner rounded-3xl p-5 sm:p-6 text-white shadow-lg shadow-emerald-950/15">
+      <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-amber-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+            <span>Ruang Kerja Pintar · Maahad Tahfiz Integrasi Sains</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Rakam suara, siap dokumen rasmi &amp; peta minda dalam satu skrin.</h2>
+          <p id="modeDescBanner" class="text-xs sm:text-sm text-emerald-100/90">Format rasmi mesyuarat: Kehadiran, Perkara Berbangkit, Keputusan &amp; Lajur Tindakan (.docx).</p>
+        </div>
+        <div class="inline-flex rounded-2xl bg-black/25 backdrop-blur-sm p-1.5 border border-white/15 self-start md:self-center shrink-0">
+          <button id="btnDocModeMeeting" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-emerald-950 shadow-sm transition">Minit Mesyuarat</button>
+          <button id="btnDocModeLecture" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-100 hover:text-white transition">Nota Ceramah &amp; Kuliah</button>
         </div>
       </div>
-      <p id="modeDescBanner" class="text-xs text-slate-500">Format rasmi mesyuarat: Kehadiran, Perkara Berbangkit, Keputusan &amp; Lajur Tindakan (.docx).</p>
     </div>
 
     <!-- SECTION 1: Rakaman 1 Butang + Butiran & Kehadiran -->
     <section class="no-print grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- Left: Recorder & Audio Upload -->
-      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between gap-4">
+      <!-- Left: Studio Recorder Console -->
+      <div class="lg:col-span-5 studio-deck rounded-3xl p-5 sm:p-6 text-white flex flex-col justify-between gap-4 border border-emerald-700/40">
         <div class="space-y-4">
           <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">1. Rakam atau Muat Naik Audio</h2>
-              <p class="text-xs text-slate-500">Tekan sekali untuk mula rakam suara mesyuarat.</p>
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-amber-400 text-emerald-950 font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
+              <div>
+                <h2 class="text-base font-bold text-white">Studio Rakaman &amp; Audio</h2>
+                <p class="text-[11px] text-emerald-200/80">Tekan sekali untuk rakam suara langsung.</p>
+              </div>
             </div>
-            <select id="langSelect" aria-label="Bahasa Rakaman" class="text-xs font-medium bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600">
-              <option value="ms-MY">BM + English</option>
-              <option value="en-US">English</option>
+            <select id="langSelect" aria-label="Bahasa Rakaman" class="text-xs font-semibold bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <option value="ms-MY" class="text-slate-900">BM + English</option>
+              <option value="en-US" class="text-slate-900">English</option>
             </select>
           </div>
 
-          <!-- Big 1-Button Recorder -->
-          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-5 flex flex-col items-center text-center gap-3">
-            <button id="btnRecord" type="button" class="w-20 h-20 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-md transition focus:outline-none focus:ring-4 focus:ring-red-200" aria-label="Mula atau henti rakaman">
-              <svg id="iconMic" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
-              <svg id="iconStop" class="w-8 h-8 hidden" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          <!-- Big 1-Button Studio Recorder -->
+          <div class="rounded-2xl bg-white/8 backdrop-blur-sm border border-white/15 p-5 flex flex-col items-center text-center gap-3">
+            <button id="btnRecord" type="button" class="w-22 h-22 p-5 rounded-full bg-gradient-to-br from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white flex items-center justify-center shadow-xl shadow-red-900/40 ring-4 ring-white/15 transition transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-rose-300" aria-label="Mula atau henti rakaman">
+              <svg id="iconMic" class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+              <svg id="iconStop" class="w-9 h-9 hidden" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
             </button>
 
             <div>
-              <div id="recStatusLabel" class="text-sm font-semibold text-slate-800">Sedia untuk merakam</div>
-              <div id="recTimer" class="text-2xl font-bold tabular-nums text-emerald-800 mt-0.5">00:00</div>
+              <div id="recStatusLabel" class="text-sm font-semibold text-emerald-100">Sedia untuk merakam</div>
+              <div id="recTimer" class="text-3xl font-extrabold tabular-nums text-amber-300 tracking-tight mt-0.5">00:00</div>
             </div>
 
             <!-- Live Waveform Visual -->
-            <div id="waveVisual" class="hidden items-center justify-center gap-1 h-6">
-              <span class="w-1 h-5 bg-red-500 rounded-full wave-bar" style="animation-delay:0ms"></span>
-              <span class="w-1 h-6 bg-red-500 rounded-full wave-bar" style="animation-delay:120ms"></span>
-              <span class="w-1 h-4 bg-red-500 rounded-full wave-bar" style="animation-delay:240ms"></span>
-              <span class="w-1 h-6 bg-red-500 rounded-full wave-bar" style="animation-delay:360ms"></span>
-              <span class="w-1 h-5 bg-red-500 rounded-full wave-bar" style="animation-delay:480ms"></span>
+            <div id="waveVisual" class="hidden items-center justify-center gap-1.5 h-6">
+              <span class="w-1.5 h-5 bg-amber-300 rounded-full wave-bar" style="animation-delay:0ms"></span>
+              <span class="w-1.5 h-6 bg-rose-400 rounded-full wave-bar" style="animation-delay:120ms"></span>
+              <span class="w-1.5 h-4 bg-emerald-300 rounded-full wave-bar" style="animation-delay:240ms"></span>
+              <span class="w-1.5 h-6 bg-amber-300 rounded-full wave-bar" style="animation-delay:360ms"></span>
+              <span class="w-1.5 h-5 bg-rose-400 rounded-full wave-bar" style="animation-delay:480ms"></span>
             </div>
 
-            <div class="w-full pt-2 border-t border-slate-200 flex flex-wrap items-center justify-center gap-2">
-              <label for="audioFileInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
-                <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <div class="w-full pt-3 border-t border-white/15 flex flex-wrap items-center justify-center gap-2">
+              <label for="audioFileInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 border border-white/20 text-white transition">
+                <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                 <span>Muat Naik .m4a / .mp3</span>
               </label>
               <input id="audioFileInput" type="file" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg" class="hidden" />
 
-              <button id="btnClearSession" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 transition">
+              <button id="btnClearSession" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-200 hover:text-white hover:bg-white/10 transition">
                 Sesi Baharu
               </button>
             </div>
           </div>
 
           <!-- Audio Playback Box -->
-          <div id="audioPlayerWrap" class="hidden rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-2">
+          <div id="audioPlayerWrap" class="hidden rounded-2xl bg-white/10 border border-white/20 p-3 space-y-2">
             <div class="flex items-center justify-between gap-2 text-xs">
-              <span id="audioFileName" class="font-semibold text-emerald-900 truncate">rakaman-mesyuarat.webm</span>
-              <a id="audioDownloadLink" download="rakaman-mesyuarat.webm" class="text-emerald-700 font-medium hover:underline shrink-0">Simpan Audio</a>
+              <span id="audioFileName" class="font-semibold text-amber-200 truncate">rakaman-mesyuarat.webm</span>
+              <a id="audioDownloadLink" download="rakaman-mesyuarat.webm" class="text-white font-semibold hover:underline shrink-0">Simpan Audio</a>
             </div>
             <audio id="audioPlayer" controls class="w-full h-9"></audio>
           </div>
         </div>
 
         <!-- Primary AI Generate Button -->
-        <div class="space-y-2 pt-2">
-          <button id="btnGenerateMinutes" type="button" class="w-full py-3 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition disabled:opacity-60">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <div class="space-y-2 pt-1">
+          <button id="btnGenerateMinutes" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-extrabold text-sm shadow-lg shadow-amber-950/30 flex items-center justify-center gap-2 transition transform hover:-translate-y-0.5 disabled:opacity-60">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
             <span id="btnGenLabel">Jana Minit Rasmi &amp; Peta Minda</span>
           </button>
-          <p id="aiHintText" class="text-xs text-slate-500 text-center">
+          <p id="aiHintText" class="text-[11px] text-emerald-200/85 text-center leading-relaxed">
             Menyusun teks transkrip secara terus. Masukkan Kunci API Gemini untuk transkrip fail .m4a automatik.
           </p>
         </div>
       </div>
 
       <!-- Right: Maklumat Mesyuarat & Kehadiran -->
-      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+      <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 id="lblSec2Title" class="text-base font-bold text-slate-900">2. Butiran Mesyuarat &amp; Kehadiran</h2>
@@ -221,7 +274,7 @@
     </section>
 
     <!-- SECTION 2: Transkrip BM & English -->
-    <section class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+    <section class="no-print glass-card rounded-3xl p-5 sm:p-6 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold text-slate-900">3. Transkrip Mesyuarat (BM &amp; English)</h2>
@@ -236,7 +289,7 @@
     </section>
 
     <!-- SECTION 3: Minit Mesyuarat Rasmi (.docx) -->
-    <section id="minutesCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-6">
+    <section id="minutesCard" class="glass-card rounded-3xl p-5 sm:p-7 space-y-6 border-t-4 border-t-emerald-700">
       <!-- Action Header -->
       <div class="no-print flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
@@ -335,7 +388,7 @@
     </section>
 
     <!-- SECTION 4: Visual Ringkasan (Peta Minda + Sketchnote + Kad Story + Poster AI) -->
-    <section class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+    <section class="no-print glass-card rounded-3xl p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">5. Visual Ringkasan: Peta Minda, Sketchnote &amp; Kad Story (9:16)</h2>
@@ -658,6 +711,7 @@
         if (lh.logoDataUrl) {
           el('previewLogoImg').src = lh.logoDataUrl;
           el('previewLogoImg').classList.remove('hidden');
+          if (el('navLogoImg')) { el('navLogoImg').src = lh.logoDataUrl; el('navLogoImg').classList.remove('hidden'); el('navLogoText').classList.add('hidden'); }
           el('previewLogoPlaceholder').classList.add('hidden');
           el('modalLogoPreview').src = lh.logoDataUrl;
           el('modalLogoPreview').classList.remove('hidden');
@@ -1260,6 +1314,15 @@
                 }
               };
               rec.onerror = () => {};
+              rec.onend = () => {
+                if (state.isRecording && state.recognition === rec) {
+                  setTimeout(() => {
+                    if (state.isRecording && state.recognition === rec) {
+                      try { rec.start(); } catch (e) {}
+                    }
+                  }, 250);
+                }
+              };
               rec.start();
               state.recognition = rec;
             } catch (e) {}
@@ -1458,8 +1521,9 @@
             let parsed = null;
 
             if (state.api.proxyUrl && !state.api.apiKey) {
-              if (hasAudio && state.audioBlob.size > 3.2 * 1024 * 1024) {
-                throw new Error('Saiz audio (' + (state.audioBlob.size / (1024 * 1024)).toFixed(1) + ' MB) melebihi had 3.2 MB pelayan percuma Vercel. Sila muat naik rakaman lebih ringkas/mampat atau gunakan rakaman mikrofon langsung.');
+              const audioTooBig = hasAudio && state.audioBlob.size > 3.2 * 1024 * 1024;
+              if (audioTooBig && !text) {
+                throw new Error('Saiz fail audio (' + (state.audioBlob.size / (1024 * 1024)).toFixed(1) + ' MB) melebihi had 3.2 MB muat naik pelayan. Untuk sesi panjang 1–2 jam, gunakan rakaman mikrofon langsung di Chrome supaya transkrip teks dihantar secara automatik.');
               }
               const payload = {
                 transcript: text,
@@ -1468,9 +1532,11 @@
                 glossary: glossaryItems.join('; '),
                 mode: state.docMode
               };
-              if (hasAudio) {
+              if (hasAudio && !audioTooBig) {
                 payload.audioBase64 = await blobToBase64(state.audioBlob);
                 payload.mimeType = state.audioMime || 'audio/mp4';
+              } else if (audioTooBig && text) {
+                label.textContent = 'Memproses teks transkrip rakaman panjang...';
               }
               const res = await fetch(state.api.proxyUrl, {
                 method: 'POST',
@@ -2036,11 +2102,11 @@
         state.docMode = mode;
         const isLec = mode === 'lecture';
         el('btnDocModeMeeting').className = isLec
-          ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition'
-          : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-800 text-white shadow-xs transition';
+          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-100 hover:text-white transition'
+          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-emerald-950 shadow-sm transition';
         el('btnDocModeLecture').className = isLec
-          ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-800 text-white shadow-xs transition'
-          : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-emerald-950 shadow-sm transition'
+          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-100 hover:text-white transition';
 
         el('modeDescBanner').textContent = isLec
           ? 'Format ceramah & kuliah: Ringkasan Eksekutif, Dalil/Rujukan, Isi Penting, Pengajaran (.docx & Kad Story).'
