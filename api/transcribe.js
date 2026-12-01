@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { transcript, audioBase64, mimeType, model = 'gemini-2.5-flash' } = req.body || {};
+    const { transcript, audioBase64, mimeType, model = 'gemini-3.5-flash-lite' } = req.body || {};
     const promptText =
       'Anda ialah setiausaha mesyuarat profesional di Malaysia. ' +
       'Analisis audio atau transkrip mesyuarat (Bahasa Melayu / English) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
