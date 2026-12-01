@@ -77,6 +77,18 @@
     <!-- Toast Banner -->
     <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900 transition"></div>
 
+    <!-- MODE SWITCHER: Minit Mesyuarat vs Nota Ceramah / Kuliah -->
+    <div class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Pilih Mod:</span>
+        <div class="inline-flex rounded-xl bg-slate-100 p-1">
+          <button id="btnDocModeMeeting" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-800 text-white shadow-xs transition">Minit Mesyuarat</button>
+          <button id="btnDocModeLecture" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">Nota Ceramah &amp; Kuliah</button>
+        </div>
+      </div>
+      <p id="modeDescBanner" class="text-xs text-slate-500">Format rasmi mesyuarat: Kehadiran, Perkara Berbangkit, Keputusan &amp; Lajur Tindakan (.docx).</p>
+    </div>
+
     <!-- SECTION 1: Rakaman 1 Butang + Butiran & Kehadiran -->
     <section class="no-print grid grid-cols-1 lg:grid-cols-12 gap-5">
       <!-- Left: Recorder & Audio Upload -->
@@ -153,7 +165,7 @@
       <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">2. Butiran Mesyuarat &amp; Kehadiran</h2>
+            <h2 id="lblSec2Title" class="text-base font-bold text-slate-900">2. Butiran Mesyuarat &amp; Kehadiran</h2>
             <p class="text-xs text-slate-500">Maklumat ini dimasukkan terus ke kepala dokumen .docx.</p>
           </div>
           <span id="attendanceBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800">0 Hadir</span>
@@ -161,11 +173,11 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="sm:col-span-2">
-            <label for="metaTitle" class="block text-xs font-semibold text-slate-600 mb-1">Tajuk Mesyuarat</label>
+            <label id="lblMetaTitle" for="metaTitle" class="block text-xs font-semibold text-slate-600 mb-1">Tajuk Mesyuarat</label>
             <input id="metaTitle" type="text" placeholder="Contoh: Mesyuarat Jawatankuasa Pengurusan Bil. 1/2026" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
           <div>
-            <label for="metaRef" class="block text-xs font-semibold text-slate-600 mb-1">No. Rujukan / Bilangan</label>
+            <label id="lblMetaRef" for="metaRef" class="block text-xs font-semibold text-slate-600 mb-1">No. Rujukan / Bilangan</label>
             <input id="metaRef" type="text" placeholder="Contoh: Ruj. 100-1/2 (01)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
           <div>
@@ -181,7 +193,7 @@
             <input id="metaVenue" type="text" placeholder="Contoh: Bilik Mesyuarat Utama" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
           <div>
-            <label for="metaChair" class="block text-xs font-semibold text-slate-600 mb-1">Pengerusi</label>
+            <label id="lblMetaChair" for="metaChair" class="block text-xs font-semibold text-slate-600 mb-1">Pengerusi</label>
             <input id="metaChair" type="text" placeholder="Nama Pengerusi Mesyuarat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
           <div>
@@ -228,7 +240,7 @@
       <!-- Action Header -->
       <div class="no-print flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">4. Format Minit Mesyuarat Rasmi</h2>
+          <h2 id="lblSec4Title" class="text-base sm:text-lg font-bold text-slate-900">4. Format Minit Mesyuarat Rasmi</h2>
           <p class="text-xs text-slate-500">Semak atau sunting mana-mana ruangan sebelum muat turun ke fail Word (.docx).</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -262,11 +274,11 @@
       <!-- 1.0 & 2.0 -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="space-y-1.5">
-          <label for="secChairSpeech" class="block text-sm font-bold text-slate-900">1.0 Ucapan Pengerusi</label>
+          <label id="lblSec41" for="secChairSpeech" class="block text-sm font-bold text-slate-900">1.0 Ucapan Pengerusi</label>
           <textarea id="secChairSpeech" rows="4" placeholder="Ringkasan ucapan aluan pengerusi dan objektif mesyuarat..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
         </div>
         <div class="space-y-1.5">
-          <label for="secConfirmPrev" class="block text-sm font-bold text-slate-900">2.0 Pengesahan Minit Mesyuarat Lalu</label>
+          <label id="lblSec42" for="secConfirmPrev" class="block text-sm font-bold text-slate-900">2.0 Pengesahan Minit Mesyuarat Lalu</label>
           <textarea id="secConfirmPrev" rows="4" placeholder="Dicadang untuk disahkan oleh [Nama] dan disokong oleh [Nama] tanpa pindaan / dengan pindaan..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
         </div>
       </div>
@@ -274,7 +286,7 @@
       <!-- 3.0 Perkara Berbangkit -->
       <div class="space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-slate-900">3.0 Perkara-Perkara Berbangkit</h3>
+          <h3 id="lblSec43" class="text-sm font-bold text-slate-900">3.0 Perkara-Perkara Berbangkit</h3>
           <button id="btnAddArising" type="button" class="no-print text-xs font-semibold text-emerald-800 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg transition">+ Tambah Baris</button>
         </div>
         <div class="overflow-x-auto rounded-xl border border-slate-200">
@@ -282,9 +294,9 @@
             <thead class="bg-slate-50 text-xs uppercase text-slate-600 border-b border-slate-200">
               <tr>
                 <th class="px-3 py-2.5 w-12">Bil</th>
-                <th class="px-3 py-2.5">Perkara Berbangkit</th>
-                <th class="px-3 py-2.5">Maklum Balas / Status</th>
-                <th class="px-3 py-2.5 w-44">Tindakan</th>
+                <th id="thArising1" class="px-3 py-2.5">Perkara Berbangkit</th>
+                <th id="thArising2" class="px-3 py-2.5">Maklum Balas / Status</th>
+                <th id="thArising3" class="px-3 py-2.5 w-44">Tindakan</th>
                 <th class="no-print px-2 py-2.5 w-10"></th>
               </tr>
             </thead>
@@ -296,7 +308,7 @@
       <!-- 4.0 Keputusan & Lajur Tindakan -->
       <div class="space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-slate-900">4.0 Perbincangan, Keputusan &amp; Lajur Tindakan</h3>
+          <h3 id="lblSec44" class="text-sm font-bold text-slate-900">4.0 Perbincangan, Keputusan &amp; Lajur Tindakan</h3>
           <button id="btnAddDecision" type="button" class="no-print text-xs font-semibold text-emerald-800 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg transition">+ Tambah Agenda</button>
         </div>
         <div class="overflow-x-auto rounded-xl border border-slate-200">
@@ -304,9 +316,9 @@
             <thead class="bg-emerald-900 text-xs uppercase text-white">
               <tr>
                 <th class="px-3 py-2.5 w-12">Bil</th>
-                <th class="px-3 py-2.5">Agenda / Isu Dibincangkan</th>
-                <th class="px-3 py-2.5">Keputusan Mesyuarat</th>
-                <th class="px-3 py-2.5 w-48">Lajur Tindakan (PIC &amp; Tarikh)</th>
+                <th id="thDec1" class="px-3 py-2.5">Agenda / Isu Dibincangkan</th>
+                <th id="thDec2" class="px-3 py-2.5">Keputusan Mesyuarat</th>
+                <th id="thDec3" class="px-3 py-2.5 w-48">Lajur Tindakan (PIC &amp; Tarikh)</th>
                 <th class="no-print px-2 py-2.5 w-10"></th>
               </tr>
             </thead>
@@ -317,7 +329,7 @@
 
       <!-- 5.0 Hal-Hal Lain & Penangguhan -->
       <div class="space-y-1.5">
-        <label for="secClosing" class="block text-sm font-bold text-slate-900">5.0 Hal-Hal Lain &amp; Penangguhan Mesyuarat</label>
+        <label id="lblSec45" for="secClosing" class="block text-sm font-bold text-slate-900">5.0 Hal-Hal Lain &amp; Penangguhan Mesyuarat</label>
         <textarea id="secClosing" rows="2" placeholder="Catatan hal-hal lain dan waktu mesyuarat ditangguhkan..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
       </div>
     </section>
@@ -609,6 +621,7 @@
         mediaStream: null,
         recognition: null,
         archive: [],
+        docMode: 'meeting',
         visualMode: 'mindmap',
         visualTheme: 'emerald'
       };
@@ -789,7 +802,8 @@
 
       function renderMindMap() {
         const svg = el('mindmapSvg');
-        const title = clipText(el('metaTitle').value || 'Minit Mesyuarat', 30);
+        const isLec = state.docMode === 'lecture';
+        const title = clipText(el('metaTitle').value || (isLec ? 'Nota Ceramah' : 'Minit Mesyuarat'), 30);
         const dateVal = el('metaDate').value || todayIso;
 
         const validDecisions = state.decisions.filter((d) => d.agenda || d.decision || d.action).slice(0, 4);
@@ -797,17 +811,17 @@
 
         const leftNodes = validArising.length
           ? validArising.map((a, i) => ({
-              title: 'Berbangkit ' + (i + 1),
+              title: (isLec ? 'Rujukan ' : 'Berbangkit ') + (i + 1),
               sub: clipText(a.item || a.status, 28)
             }))
-          : [{ title: 'Perkara Berbangkit', sub: 'Belum diisi' }];
+          : [{ title: isLec ? 'Dalil & Rujukan' : 'Perkara Berbangkit', sub: 'Belum diisi' }];
 
         const rightNodes = validDecisions.length
           ? validDecisions.map((d, i) => ({
               title: clipText(d.agenda || ('Keputusan ' + (i + 1)), 24),
               sub: clipText((d.decision || '') + (d.action ? ' · ' + d.action : ''), 32) || 'Tiada catatan'
             }))
-          : [{ title: 'Keputusan & Tindakan', sub: 'Jana minit atau isi jadual' }];
+          : [{ title: isLec ? 'Isi Penting & Pengajaran' : 'Keputusan & Tindakan', sub: isLec ? 'Jana nota atau isi jadual' : 'Jana minit atau isi jadual' }];
 
         const cx = 460;
         const cy = 210;
@@ -903,7 +917,8 @@
         }
         p.push('<text x="' + textStartX + '" y="62" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">' + escXml(orgName) + '</text>');
         p.push('<rect x="' + textStartX + '" y="72" width="178" height="22" rx="11" fill="' + t.badgeBg + '"/>');
-        p.push('<text x="' + (textStartX + 12) + '" y="87" font-family="Inter,sans-serif" font-size="10.5" font-weight="700" fill="' + t.badgeInk + '">RINGKASAN MESYUARAT</text>');
+        const isLecStory = state.docMode === 'lecture';
+        p.push('<text x="' + (textStartX + 12) + '" y="87" font-family="Inter,sans-serif" font-size="10.5" font-weight="700" fill="' + t.badgeInk + '">' + (isLecStory ? 'RINGKASAN CERAMAH' : 'RINGKASAN MESYUARAT') + '</text>');
 
         // Title & Metadata
         titleLines.forEach((ln, i) => {
@@ -917,7 +932,7 @@
         const cardTop = metaY + 42;
         const cardH = 445;
         p.push('<rect x="28" y="' + cardTop + '" width="484" height="' + cardH + '" rx="22" fill="' + t.card + '"/>');
-        p.push('<text x="50" y="' + (cardTop + 36) + '" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="' + t.accent + '">KEPUTUSAN UTAMA</text>');
+        p.push('<text x="50" y="' + (cardTop + 36) + '" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="' + t.accent + '">' + (isLecStory ? 'ISI-ISI PENTING' : 'KEPUTUSAN UTAMA') + '</text>');
         p.push('<line x1="50" y1="' + (cardTop + 48) + '" x2="490" y2="' + (cardTop + 48) + '" stroke="#e2e8f0" stroke-width="1" opacity="0.5"/>');
 
         if (validDecisions.length) {
@@ -940,7 +955,7 @@
         const actTop = cardTop + cardH + 18;
         const actH = 185;
         p.push('<rect x="28" y="' + actTop + '" width="484" height="' + actH + '" rx="20" fill="' + t.actionBg + '" stroke="' + t.actionBorder + '" stroke-width="1.5"/>');
-        p.push('<text x="50" y="' + (actTop + 34) + '" font-family="Inter,sans-serif" font-size="13.5" font-weight="700" fill="' + t.accent + '">LAJUR TINDAKAN (PIC)</text>');
+        p.push('<text x="50" y="' + (actTop + 34) + '" font-family="Inter,sans-serif" font-size="13.5" font-weight="700" fill="' + t.accent + '">' + (isLecStory ? 'PENGAJARAN &amp; APLIKASI' : 'LAJUR TINDAKAN (PIC)') + '</text>');
 
         if (validActions.length) {
           validActions.forEach((a, i) => {
@@ -953,7 +968,7 @@
         }
 
         // Footer
-        p.push('<text x="270" y="936" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" fill="#cbd5e1">Dijana dengan NotaMinda AI · Format Rasmi</text>');
+        p.push('<text x="270" y="936" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" fill="#cbd5e1">Dijana dengan NotaMinda AI · ' + (isLecStory ? 'Nota Ceramah' : 'Minit Rasmi') + '</text>');
         svg.innerHTML = p.join('');
       }
 
@@ -1199,12 +1214,18 @@
               ? ' KONTEKS & KAMUS NAMA KHAS (WAJIB gunakan ejaan tepat ini jika disebut atau bunyinya hampir sama dalam audio): ' + glossaryItems.join('; ') + '.'
               : '';
 
-            const promptText =
-              'Anda ialah setiausaha mesyuarat profesional di Malaysia. ' +
-              'Analisis audio atau transkrip mesyuarat (Bahasa Melayu / English) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
-              '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"]}.' +
-              glossaryNote +
-              ' Jangan tambah teks markdown di luar JSON.';
+            const isLecMode = state.docMode === 'lecture';
+            const promptText = isLecMode
+              ? 'Anda ialah penyedia nota ceramah, kuliah dan taklimat profesional di Malaysia. ' +
+                'Analisis audio atau transkrip ceramah/kuliah (Bahasa Melayu / English / istilah Arab) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
+                '{"transcript":"transkrip penuh","chairSpeech":"ringkasan eksekutif keseluruhan ceramah dalam 3-4 ayat","confirmPrev":"objektif dan tema utama ceramah","arising":[{"item":"dalil, ayat al-Quran, hadis, petikan atau rujukan penting","status":"huraian ringkas","action":"fokus/konteks"}],"decisions":[{"agenda":"tajuk isi penting / subtopik","decision":"huraian lengkap dan jelas","action":"pengajaran / aplikasi praktikal"}],"closing":"kesimpulan dan penutup ceramah","attendees":["nama penceramah atau tetamu jika disebut"]}.' +
+                glossaryNote +
+                ' Jangan tambah teks markdown di luar JSON.'
+              : 'Anda ialah setiausaha mesyuarat profesional di Malaysia. ' +
+                'Analisis audio atau transkrip mesyuarat (Bahasa Melayu / English) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
+                '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"]}.' +
+                glossaryNote +
+                ' Jangan tambah teks markdown di luar JSON.';
 
             let parsed = null;
 
@@ -1216,7 +1237,8 @@
                 transcript: text,
                 language: el('langSelect').value,
                 model: state.api.model,
-                glossary: glossaryItems.join('; ')
+                glossary: glossaryItems.join('; '),
+                mode: state.docMode
               };
               if (hasAudio) {
                 payload.audioBase64 = await blobToBase64(state.audioBlob);
@@ -1396,13 +1418,22 @@
           children.push(new Paragraph({ spacing: { before: 240, after: 160 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: title.toUpperCase(), bold: true, size: 26, font: 'Calibri' })] }));
 
           // Metadata Table
-          const metaPairs = [
-            ['No. Rujukan', ref],
-            ['Tarikh', dateVal],
-            ['Masa', timeVal],
-            ['Tempat', venue],
-            ['Pengerusi', chair]
-          ];
+          const isLecDoc = state.docMode === 'lecture';
+          const metaPairs = isLecDoc
+            ? [
+                ['Kategori / Siri', ref],
+                ['Tarikh', dateVal],
+                ['Masa', timeVal],
+                ['Tempat', venue],
+                ['Penceramah', chair]
+              ]
+            : [
+                ['No. Rujukan', ref],
+                ['Tarikh', dateVal],
+                ['Masa', timeVal],
+                ['Tempat', venue],
+                ['Pengerusi', chair]
+              ];
           children.push(new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: metaPairs.map(([k, v]) => new TableRow({
@@ -1430,19 +1461,19 @@
           }
 
           // 1.0 & 2.0
-          children.push(new Paragraph({ spacing: { before: 240, after: 60 }, children: [new TextRun({ text: '1.0 UCAPAN PENGERUSI', bold: true, size: 22, font: 'Calibri' })] }));
+          children.push(new Paragraph({ spacing: { before: 240, after: 60 }, children: [new TextRun({ text: isLecDoc ? '1.0 RINGKASAN EKSEKUTIF CERAMAH' : '1.0 UCAPAN PENGERUSI', bold: true, size: 22, font: 'Calibri' })] }));
           children.push(new Paragraph({ children: [new TextRun({ text: el('secChairSpeech').value.trim() || '-', size: 21, font: 'Calibri' })] }));
 
-          children.push(new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: '2.0 PENGESAHAN MINIT MESYUARAT LALU', bold: true, size: 22, font: 'Calibri' })] }));
+          children.push(new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: isLecDoc ? '2.0 OBJEKTIF & TEMA UTAMA' : '2.0 PENGESAHAN MINIT MESYUARAT LALU', bold: true, size: 22, font: 'Calibri' })] }));
           children.push(new Paragraph({ children: [new TextRun({ text: el('secConfirmPrev').value.trim() || '-', size: 21, font: 'Calibri' })] }));
 
           // 3.0 Perkara Berbangkit
-          children.push(new Paragraph({ spacing: { before: 220, after: 80 }, children: [new TextRun({ text: '3.0 PERKARA-PERKARA BERBANGKIT', bold: true, size: 22, font: 'Calibri' })] }));
+          children.push(new Paragraph({ spacing: { before: 220, after: 80 }, children: [new TextRun({ text: isLecDoc ? '3.0 DALIL, PETIKAN & RUJUKAN PENTING' : '3.0 PERKARA-PERKARA BERBANGKIT', bold: true, size: 22, font: 'Calibri' })] }));
           children.push(new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
               new TableRow({
-                children: ['Bil', 'Perkara Berbangkit', 'Maklum Balas / Status', 'Tindakan'].map((h) => new TableCell({
+                children: (isLecDoc ? ['Bil', 'Dalil / Petikan / Rujukan', 'Huraian Ringkas', 'Fokus'] : ['Bil', 'Perkara Berbangkit', 'Maklum Balas / Status', 'Tindakan']).map((h) => new TableCell({
                   shading: { fill: 'E2E8F0', type: ShadingType.CLEAR },
                   children: [new Paragraph({ children: [new TextRun({ text: h, bold: true, size: 20, font: 'Calibri' })] })]
                 }))
@@ -1461,12 +1492,12 @@
           }));
 
           // 4.0 Keputusan & Lajur Tindakan
-          children.push(new Paragraph({ spacing: { before: 220, after: 80 }, children: [new TextRun({ text: '4.0 PERBINCANGAN, KEPUTUSAN & LAJUR TINDAKAN', bold: true, size: 22, font: 'Calibri' })] }));
+          children.push(new Paragraph({ spacing: { before: 220, after: 80 }, children: [new TextRun({ text: isLecDoc ? '4.0 ISI-ISI PENTING & PENGAJARAN' : '4.0 PERBINCANGAN, KEPUTUSAN & LAJUR TINDAKAN', bold: true, size: 22, font: 'Calibri' })] }));
           children.push(new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
               new TableRow({
-                children: ['Bil', 'Agenda / Isu', 'Keputusan Mesyuarat', 'Tindakan (PIC & Tarikh)'].map((h) => new TableCell({
+                children: (isLecDoc ? ['Bil', 'Topik / Subtopik', 'Huraian Isi Penting', 'Pengajaran / Aplikasi'] : ['Bil', 'Agenda / Isu', 'Keputusan Mesyuarat', 'Tindakan (PIC & Tarikh)']).map((h) => new TableCell({
                   shading: { fill: '064E3B', type: ShadingType.CLEAR },
                   children: [new Paragraph({ children: [new TextRun({ text: h, bold: true, color: 'FFFFFF', size: 20, font: 'Calibri' })] })]
                 }))
@@ -1485,7 +1516,7 @@
           }));
 
           // 5.0 Penangguhan
-          children.push(new Paragraph({ spacing: { before: 220, after: 60 }, children: [new TextRun({ text: '5.0 HAL-HAL LAIN & PENANGGUHAN', bold: true, size: 22, font: 'Calibri' })] }));
+          children.push(new Paragraph({ spacing: { before: 220, after: 60 }, children: [new TextRun({ text: isLecDoc ? '5.0 KESIMPULAN & PENUTUP' : '5.0 HAL-HAL LAIN & PENANGGUHAN', bold: true, size: 22, font: 'Calibri' })] }));
           children.push(new Paragraph({ children: [new TextRun({ text: el('secClosing').value.trim() || '-', size: 21, font: 'Calibri' })] }));
 
           // Signature Block
@@ -1523,7 +1554,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = 'Minit-Mesyuarat-' + dateVal + '.docx';
+          a.download = (isLecDoc ? 'Nota-Ceramah-' : 'Minit-Mesyuarat-') + dateVal + '.docx';
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -1568,6 +1599,7 @@
         const dateVal = el('metaDate').value || todayIso;
         return {
           id: state.currentId,
+          docMode: state.docMode,
           monthKey: dateVal.slice(0, 7),
           updatedAt: new Date().toISOString(),
           title: el('metaTitle').value.trim() || 'Mesyuarat Tanpa Tajuk',
@@ -1589,6 +1621,7 @@
 
       function loadRecordIntoForm(rec) {
         state.currentId = rec.id;
+        setDocMode(rec.docMode === 'lecture' ? 'lecture' : 'meeting');
         el('metaTitle').value = rec.title || '';
         el('metaRef').value = rec.ref || '';
         el('metaDate').value = rec.date || todayIso;
@@ -1766,6 +1799,45 @@
           : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
         renderStoryCard();
       }
+
+      function setDocMode(mode) {
+        state.docMode = mode;
+        const isLec = mode === 'lecture';
+        el('btnDocModeMeeting').className = isLec
+          ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition'
+          : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-800 text-white shadow-xs transition';
+        el('btnDocModeLecture').className = isLec
+          ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-800 text-white shadow-xs transition'
+          : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+
+        el('modeDescBanner').textContent = isLec
+          ? 'Format ceramah & kuliah: Ringkasan Eksekutif, Dalil/Rujukan, Isi Penting, Pengajaran (.docx & Kad Story).'
+          : 'Format rasmi mesyuarat: Kehadiran, Perkara Berbangkit, Keputusan & Lajur Tindakan (.docx).';
+        el('btnGenLabel').textContent = isLec ? 'Jana Nota Ceramah & Peta Minda' : 'Jana Minit Rasmi & Peta Minda';
+        el('lblSec2Title').textContent = isLec ? '2. Butiran Ceramah / Kuliah & Peserta' : '2. Butiran Mesyuarat & Kehadiran';
+        el('lblMetaTitle').textContent = isLec ? 'Tajuk Ceramah / Kuliah' : 'Tajuk Mesyuarat';
+        el('metaTitle').placeholder = isLec ? 'Contoh: Tazkirah Jumaat · Adab Penuntut Ilmu' : 'Contoh: Mesyuarat Jawatankuasa Pengurusan Bil. 1/2026';
+        el('lblMetaRef').textContent = isLec ? 'Kategori / Siri Program' : 'No. Rujukan / Bilangan';
+        el('metaRef').placeholder = isLec ? 'Contoh: Siri Kuliah Mingguan / Taklimat Ibu Bapa' : 'Contoh: Ruj. 100-1/2 (01)';
+        el('lblMetaChair').textContent = isLec ? 'Penceramah / Penyampai' : 'Pengerusi';
+        el('metaChair').placeholder = isLec ? 'Nama Penceramah / Ustaz / Penyampai' : 'Nama Pengerusi Mesyuarat';
+        el('lblSec4Title').textContent = isLec ? '4. Format Nota Ceramah & Kuliah' : '4. Format Minit Mesyuarat Rasmi';
+        el('lblSec41').textContent = isLec ? '1.0 Ringkasan Eksekutif Ceramah' : '1.0 Ucapan Pengerusi';
+        el('lblSec42').textContent = isLec ? '2.0 Objektif & Tema Utama' : '2.0 Pengesahan Minit Mesyuarat Lalu';
+        el('lblSec43').textContent = isLec ? '3.0 Dalil, Petikan & Rujukan Penting' : '3.0 Perkara-Perkara Berbangkit';
+        el('thArising1').textContent = isLec ? 'Dalil / Petikan / Rujukan' : 'Perkara Berbangkit';
+        el('thArising2').textContent = isLec ? 'Huraian Ringkas' : 'Maklum Balas / Status';
+        el('thArising3').textContent = isLec ? 'Fokus' : 'Tindakan';
+        el('lblSec44').textContent = isLec ? '4.0 Isi-Isi Penting & Pengajaran' : '4.0 Perbincangan, Keputusan & Lajur Tindakan';
+        el('thDec1').textContent = isLec ? 'Topik / Subtopik' : 'Agenda / Isu Dibincangkan';
+        el('thDec2').textContent = isLec ? 'Huraian Isi Penting' : 'Keputusan Mesyuarat';
+        el('thDec3').textContent = isLec ? 'Pengajaran / Aplikasi' : 'Lajur Tindakan (PIC & Tarikh)';
+        el('lblSec45').textContent = isLec ? '5.0 Kesimpulan & Penutup' : '5.0 Hal-Hal Lain & Penangguhan Mesyuarat';
+        renderMindMap();
+      }
+
+      el('btnDocModeMeeting').addEventListener('click', () => setDocMode('meeting'));
+      el('btnDocModeLecture').addEventListener('click', () => setDocMode('lecture'));
 
       el('btnModeMindmap').addEventListener('click', () => setVisualMode('mindmap'));
       el('btnModeStory').addEventListener('click', () => setVisualMode('story'));

@@ -22,19 +22,25 @@ export default async function handler(req, res) {
       audioBase64 = '',
       mimeType = 'audio/mp4',
       model = 'gemini-3.5-flash-lite',
-      glossary = ''
+      glossary = '',
+      mode = 'meeting'
     } = req.body || {};
 
     const glossaryNote = glossary
       ? ` KONTEKS & KAMUS NAMA KHAS (WAJIB gunakan ejaan tepat ini jika disebut atau bunyinya hampir sama dalam audio): ${glossary}.`
       : '';
 
-    const promptText =
-      'Anda ialah setiausaha mesyuarat profesional di Malaysia. ' +
-      'Analisis audio atau transkrip mesyuarat (Bahasa Melayu / English) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
-      '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"]}.' +
-      glossaryNote +
-      ' Jangan tambah teks markdown di luar JSON.';
+    const promptText = mode === 'lecture'
+      ? 'Anda ialah penyedia nota ceramah, kuliah dan taklimat profesional di Malaysia. ' +
+        'Analisis audio atau transkrip ceramah/kuliah (Bahasa Melayu / English / istilah Arab) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
+        '{"transcript":"transkrip penuh","chairSpeech":"ringkasan eksekutif keseluruhan ceramah dalam 3-4 ayat","confirmPrev":"objektif dan tema utama ceramah","arising":[{"item":"dalil, ayat al-Quran, hadis, petikan atau rujukan penting","status":"huraian ringkas","action":"fokus/konteks"}],"decisions":[{"agenda":"tajuk isi penting / subtopik","decision":"huraian lengkap dan jelas","action":"pengajaran / aplikasi praktikal"}],"closing":"kesimpulan dan penutup ceramah","attendees":["nama penceramah atau tetamu jika disebut"]}.' +
+        glossaryNote +
+        ' Jangan tambah teks markdown di luar JSON.'
+      : 'Anda ialah setiausaha mesyuarat profesional di Malaysia. ' +
+        'Analisis audio atau transkrip mesyuarat (Bahasa Melayu / English) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
+        '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"]}.' +
+        glossaryNote +
+        ' Jangan tambah teks markdown di luar JSON.';
 
     const parts = [{ text: promptText }];
     if (transcript) parts.push({ text: 'TRANSKRIP SEDIA ADA:\n' + transcript });
