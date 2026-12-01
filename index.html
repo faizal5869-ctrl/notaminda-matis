@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Patrick+Hand&display=swap');
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background-color: #f4f7f5;
@@ -334,17 +334,19 @@
       </div>
     </section>
 
-    <!-- SECTION 4: Visual Ringkasan (Peta Minda + Kad Story 9:16) -->
+    <!-- SECTION 4: Visual Ringkasan (Peta Minda + Sketchnote + Kad Story + Poster AI) -->
     <section class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-bold text-slate-900">5. Visual Ringkasan: Peta Minda &amp; Kad Story (9:16)</h2>
-          <p class="text-xs text-slate-500">Tukar antara Peta Minda (melintang) atau Kad Story (menegak 1080×1920) siap logo organisasi untuk dikongsi ke WhatsApp/Telegram.</p>
+          <h2 class="text-base font-bold text-slate-900">5. Visual Ringkasan: Peta Minda, Sketchnote, Story &amp; Poster AI</h2>
+          <p class="text-xs text-slate-500">Pilih gaya visual pilihan anda—ejaan 100% tepat untuk Vektor, atau jana ilustrasi lukisan tangan penuh melalui Poster AI.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <div class="inline-flex rounded-xl bg-slate-100 p-1">
+          <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 gap-0.5">
             <button id="btnModeMindmap" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-emerald-900 shadow-xs transition">Peta Minda</button>
+            <button id="btnModeSketch" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Sketchnote</button>
             <button id="btnModeStory" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Kad Story (9:16)</button>
+            <button id="btnModeAiPoster" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Poster AI</button>
           </div>
           <select id="visualThemeSelect" aria-label="Tema Warna Visual" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700">
             <option value="emerald">Tema Zamrud</option>
@@ -361,8 +363,34 @@
         <svg id="mindmapSvg" viewBox="0 0 1000 940" class="w-full max-w-[760px] h-auto rounded-2xl shadow-xs" xmlns="http://www.w3.org/2000/svg"></svg>
       </div>
 
+      <div id="sketchContainer" class="hidden rounded-xl border border-slate-200 bg-stone-100 p-3 flex justify-center overflow-x-auto">
+        <svg id="sketchSvg" viewBox="0 0 1000 1000" class="w-full max-w-[760px] h-auto rounded-2xl shadow-xs" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
       <div id="storyContainer" class="hidden rounded-xl border border-slate-200 bg-slate-100 p-4 flex justify-center">
         <svg id="storySvg" viewBox="0 0 540 960" class="w-full max-w-[340px] h-auto rounded-2xl shadow-md" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <div id="aiPosterContainer" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="text-sm font-bold text-slate-900">Jana Poster Ilustrasi Sketchnote AI (Nano Banana)</div>
+            <div class="text-xs text-slate-600">Melukis poster nota lukisan tangan penuh berdasarkan rumusan ceramah/mesyuarat semasa.</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="aiPosterRatio" aria-label="Nisbah Poster AI" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700">
+              <option value="9:16">Menegak 9:16 (Story)</option>
+              <option value="1:1">Segi Empat 1:1 (Poster)</option>
+            </select>
+            <button id="btnGenAiPoster" type="button" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold shadow-xs transition disabled:opacity-60">
+              <span id="btnGenAiPosterLabel">Jana Ilustrasi AI</span>
+            </button>
+          </div>
+        </div>
+        <div id="aiPosterPreviewWrap" class="rounded-xl border border-dashed border-emerald-300 bg-white min-h-[260px] flex flex-col items-center justify-center p-4 text-center">
+          <img id="aiPosterImg" alt="Poster Ilustrasi AI" class="hidden max-h-[540px] w-auto rounded-xl shadow-md" />
+          <p id="aiPosterPlaceholder" class="text-xs text-slate-500 max-w-md">Klik <strong>Jana Ilustrasi AI</strong> selepas nota dijana untuk menghasilkan poster gaya lukisan tangan artistik. Klik <strong>Muat Turun PNG</strong> di atas untuk menyimpan hasilnya.</p>
+        </div>
       </div>
     </section>
   </main>
@@ -622,8 +650,10 @@
         recognition: null,
         archive: [],
         docMode: 'meeting',
+        mindMap: null,
         visualMode: 'mindmap',
-        visualTheme: 'emerald'
+        visualTheme: 'emerald',
+        aiPosterDataUrl: ''
       };
 
       // ---------- DOM Elements ----------
@@ -825,29 +855,36 @@
         const chairVal = clipText(el('metaChair').value.trim(), 28);
         const subMeta = [dateVal, chairVal || (lh.orgName ? clipText(lh.orgName, 34) : 'NotaMinda AI')].filter(Boolean).join(' · ');
 
-        // Build 4 quadrant data clusters (each with 3 concise satellite bubbles)
-        const q1Bubbles = splitShortBullets(
-          (el('secChairSpeech').value || '') + '\n' + (el('secConfirmPrev').value || ''),
-          isLec ? ['Ringkasan utama', 'Tema & objektif', 'Fokus penyampaian'] : ['Ucapan aluan', 'Pengesahan minit', 'Hala tuju sesi']
-        );
+        function cleanPhrase(str) {
+          let s = String(str || '')
+            .replace(/^(penceramah|beliau|pengerusi|mesyuarat|seterusnya|kesimpulannya|oleh itu|justeru|selain itu|akhir sekali)[,\s]+(membincangkan|menjelaskan|memaklumkan|menyatakan|mengingatkan|menegaskan|bersetuju|bahawa)?\s*/i, '')
+            .replace(/[.…]+$/, '')
+            .trim();
+          const words = s.split(/\s+/).filter(Boolean);
+          if (words.length > 5) s = words.slice(0, 5).join(' ');
+          return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+        }
 
-        const validArising = state.arising.filter((a) => a.item || a.status);
-        const q2Bubbles = validArising.length
-          ? validArising.slice(0, 3).map((a) => clipText(a.item || a.status, 34))
-          : (isLec ? ['Dalil al-Quran / Hadis', 'Petikan rujukan', 'Huraian ringkas'] : ['Isu minit lalu', 'Status tindakan', 'Maklum balas']);
-        while (q2Bubbles.length < 3) q2Bubbles.push(isLec ? 'Rujukan tambahan' : 'Dalam perhatian');
+        function pickBranch(aiList, fallbackList) {
+          const validAi = Array.isArray(aiList) ? aiList.map(cleanPhrase).filter(Boolean).slice(0, 3) : [];
+          if (validAi.length) return validAi;
+          return fallbackList.map(cleanPhrase).filter(Boolean).slice(0, 3);
+        }
 
-        const validDec = state.decisions.filter((d) => d.agenda || d.decision);
-        const q3Bubbles = validDec.length
-          ? validDec.slice(0, 3).map((d) => clipText(d.agenda || d.decision, 34))
-          : (isLec ? ['Isi penting pertama', 'Huraian subtopik', 'Poin utama kuliah'] : ['Agenda utama', 'Keputusan bersama', 'Ketetapan rasmi']);
-        while (q3Bubbles.length < 3) q3Bubbles.push(isLec ? 'Huraian lanjutan' : 'Perbincangan lanjut');
+        const mm = state.mindMap || {};
+        const q1Raw = splitShortBullets((el('secChairSpeech').value || '') + '\n' + (el('secConfirmPrev').value || ''), []);
+        const q1Bubbles = pickBranch(mm.q1, q1Raw.length ? q1Raw : (isLec ? ['Ringkasan Utama', 'Tema Kuliah', 'Objektif Sesi'] : ['Ucapan Aluan', 'Pengesahan Minit', 'Fokus Mesyuarat']));
 
-        const validAct = state.decisions.filter((d) => d.action && d.action !== 'Makluman').map((d) => clipText(d.action, 34));
+        const validArising = state.arising.filter((a) => a.item || a.status).map((a) => a.item || a.status);
+        const q2Bubbles = pickBranch(mm.q2, validArising.length ? validArising : (isLec ? ['Dalil & Hukum', 'Rujukan Utama'] : ['Isu Minit Lalu', 'Status Semasa']));
+
+        const validDec = state.decisions.filter((d) => d.agenda || d.decision).map((d) => d.agenda || d.decision);
+        const q3Bubbles = pickBranch(mm.q3, validDec.length ? validDec : (isLec ? ['Isi Penting', 'Huraian Subtopik'] : ['Agenda Utama', 'Keputusan Rasmi']));
+
+        const validAct = state.decisions.filter((d) => d.action && d.action !== 'Makluman').map((d) => d.action);
         const closingPts = splitShortBullets(el('secClosing').value, []);
-        const q4Bubbles = validAct.concat(closingPts).slice(0, 3);
-        const q4Def = isLec ? ['Amalan harian', 'Pengajaran utama', 'Kesimpulan penutup'] : ['Tindakan PIC', 'Tarikh akhir', 'Penangguhan'];
-        while (q4Bubbles.length < 3) q4Bubbles.push(q4Def[q4Bubbles.length]);
+        const q4Raw = validAct.concat(closingPts);
+        const q4Bubbles = pickBranch(mm.q4, q4Raw.length ? q4Raw : (isLec ? ['Pengajaran Utama', 'Aplikasi Harian'] : ['Tindakan PIC', 'Tarikh Akhir']));
 
         const bgStart = isDark ? '#0f172a' : '#fffdf7';
         const bgEnd = isDark ? '#1e293b' : '#f8f3e6';
@@ -935,19 +972,19 @@
         quads.forEach((q) => {
           p.push('<path d="' + q.ribbonA + '" fill="none" stroke="' + q.stroke + '" stroke-width="18" stroke-linecap="round" opacity="0.88"/>');
           p.push('<path d="' + q.ribbonB + '" fill="none" stroke="' + q.stroke + '" stroke-width="18" stroke-linecap="round" opacity="0.88"/>');
-          q.sats.forEach((s) => {
+          q.sats.filter((s) => s.text).forEach((s) => {
             p.push('<line x1="' + q.cx + '" y1="' + q.cy + '" x2="' + s.x + '" y2="' + s.y + '" stroke="' + q.stroke + '" stroke-width="3.2" opacity="0.75"/>');
           });
         });
 
-        // Draw Satellite Circles
+        // Draw Satellite Circles (only real points, zero filler, zero mid-word cutoffs)
         quads.forEach((q) => {
-          q.sats.forEach((s) => {
-            p.push('<circle cx="' + s.x + '" cy="' + s.y + '" r="58" fill="' + q.fill + '" stroke="' + q.stroke + '" stroke-width="3.2" filter="url(#mmShadow)"/>');
-            const lines = wrapLines(s.text, 13, 3);
-            const startY = s.y - ((lines.length - 1) * 14) / 2 + 4;
+          q.sats.filter((s) => s.text).forEach((s) => {
+            p.push('<circle cx="' + s.x + '" cy="' + s.y + '" r="62" fill="' + q.fill + '" stroke="' + q.stroke + '" stroke-width="3.2" filter="url(#mmShadow)"/>');
+            const lines = wrapLines(s.text, 14, 4);
+            const startY = s.y - ((lines.length - 1) * 15) / 2 + 4;
             lines.forEach((ln, li) => {
-              p.push('<text x="' + s.x + '" y="' + (startY + li * 15) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="' + bubbleText + '">' + escXml(ln) + '</text>');
+              p.push('<text x="' + s.x + '" y="' + (startY + li * 15.5) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="' + bubbleText + '">' + escXml(ln) + '</text>');
             });
           });
         });
@@ -982,7 +1019,186 @@
         p.push('<text x="500" y="920" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" fill="' + subColor + '">' + escXml((lh.orgName || 'NotaMinda AI') + ' · Peta Minda Visual') + '</text>');
 
         svg.innerHTML = p.join('');
+        renderSketchnote(title, subMeta, q1Bubbles, q2Bubbles, q3Bubbles, q4Bubbles);
         renderStoryCard();
+      }
+
+      function renderSketchnote(title, subMeta, q1, q2, q3, q4) {
+        const svg = el('sketchSvg');
+        if (!svg) return;
+        const isLec = state.docMode === 'lecture';
+        const isDark = state.visualTheme === 'dark';
+        const lh = state.letterhead;
+
+        const paperBg = isDark ? '#141923' : '#fdfbf4';
+        const dotColor = isDark ? '#283142' : '#dfd9c8';
+        const ink = isDark ? '#f1f5f9' : '#1e293b';
+        const subInk = isDark ? '#94a3b8' : '#475569';
+        const fontHand = "'Patrick Hand', 'Inter', sans-serif";
+
+        const cards = [
+          { x: 46,  y: 132, w: 390, h: 270, hl: isDark ? '#1e3a8a' : '#bfdbfe', accent: '#2563eb', title: isLec ? 'RINGKASAN & TEMA' : 'UCAPAN & FOKUS', items: q1, arrow: 'M 445 455 Q 375 395 315 398', doodle: '<circle cx="0" cy="0" r="14" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M-4,0 l3,3 l7,-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>' },
+          { x: 564, y: 132, w: 390, h: 270, hl: isDark ? '#7c2d12' : '#fed7aa', accent: '#ea580c', title: isLec ? 'DALIL & RUJUKAN' : 'PERKARA BERBANGKIT', items: q2, arrow: 'M 555 455 Q 625 395 685 398', doodle: '<path d="M-12,-10 h24 v20 h-24 z M-6,-4 h12 M-6,2 h8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>' },
+          { x: 46,  y: 660, w: 390, h: 270, hl: isDark ? '#581c87' : '#e9d5ff', accent: '#9333ea', title: isLec ? 'ISI-ISI PENTING' : 'KEPUTUSAN UTAMA', items: q3, arrow: 'M 445 585 Q 370 645 315 656', doodle: '<path d="M0,-14 l4,9 l10,1 l-7,6 l2,10 l-9,-5 l-9,5 l2,-10 l-7,-6 l10,-1 z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' },
+          { x: 564, y: 660, w: 390, h: 270, hl: isDark ? '#064e3b' : '#bbf7d0', accent: '#059669', title: isLec ? 'PENGAJARAN & AMALAN' : 'LAJUR TINDAKAN (PIC)', items: q4, arrow: 'M 555 585 Q 630 645 685 656', doodle: '<path d="M-12,6 l8,-8 l6,6 l10,-12 M6,-8 h6 v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' }
+        ];
+
+        let s = [];
+        s.push('<defs>');
+        s.push('<pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="' + dotColor + '"/></pattern>');
+        s.push('<marker id="skArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="' + ink + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>');
+        s.push('</defs>');
+
+        // Paper & Dot Grid
+        s.push('<rect x="0" y="0" width="1000" height="1000" rx="22" fill="' + paperBg + '"/>');
+        s.push('<rect x="0" y="0" width="1000" height="1000" rx="22" fill="url(#dotGrid)"/>');
+        // Hand-drawn outer border
+        s.push('<rect x="16" y="16" width="968" height="968" rx="18" fill="none" stroke="' + ink + '" stroke-width="2.2" stroke-dasharray="10 6" opacity="0.25"/>');
+
+        // Header with Logo + Highlighted Banner
+        if (lh.logoDataUrl && lh.logoDataUrl.startsWith('data:image/')) {
+          s.push('<image href="' + lh.logoDataUrl + '" x="44" y="28" width="50" height="60" preserveAspectRatio="xMidYMid meet"/>');
+        }
+        s.push('<rect x="230" y="34" width="540" height="44" rx="10" fill="' + (isDark ? '#854d0e' : '#fef08a') + '" transform="rotate(-0.8 500 56)"/>');
+        s.push('<text x="500" y="65" text-anchor="middle" font-family="' + fontHand + '" font-size="34" font-weight="700" fill="' + ink + '">' + escXml(clipText(title, 36).toUpperCase()) + '</text>');
+        s.push('<text x="500" y="102" text-anchor="middle" font-family="Inter,sans-serif" font-size="13.5" font-weight="600" fill="' + subInk + '">' + escXml(subMeta) + '</text>');
+
+        // Radiating dashed hand-drawn arrows from Center Open Book
+        cards.forEach((c) => {
+          s.push('<path d="' + c.arrow + '" fill="none" stroke="' + c.accent + '" stroke-width="3.5" stroke-dasharray="9 7" stroke-linecap="round" marker-end="url(#skArrow)"/>');
+        });
+
+        // 4 Sketchnote Hand-Drawn Cards
+        cards.forEach((c) => {
+          s.push('<rect x="' + (c.x + 5) + '" y="' + (c.y + 6) + '" width="' + c.w + '" height="' + c.h + '" rx="16" fill="' + ink + '" opacity="0.08"/>');
+          s.push('<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="16" fill="' + (isDark ? '#1e293b' : '#ffffff') + '" stroke="' + ink + '" stroke-width="2.5"/>');
+          // Highlighter strip behind card title
+          s.push('<rect x="' + (c.x + 18) + '" y="' + (c.y + 18) + '" width="' + (c.w - 76) + '" height="34" rx="8" fill="' + c.hl + '"/>');
+          s.push('<text x="' + (c.x + 30) + '" y="' + (c.y + 42) + '" font-family="' + fontHand + '" font-size="22" font-weight="700" fill="' + ink + '">' + escXml(c.title) + '</text>');
+          s.push('<g transform="translate(' + (c.x + c.w - 34) + ',' + (c.y + 35) + ')" color="' + c.accent + '">' + c.doodle + '</g>');
+
+          const list = (c.items || []).filter(Boolean);
+          list.forEach((item, idx) => {
+            const iy = c.y + 84 + idx * 60;
+            s.push('<circle cx="' + (c.x + 32) + '" cy="' + (iy - 5) + '" r="10" fill="' + c.hl + '" stroke="' + c.accent + '" stroke-width="2"/>');
+            s.push('<text x="' + (c.x + 32) + '" y="' + (iy - 1) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="' + ink + '">' + (idx + 1) + '</text>');
+            const wLines = wrapLines(item, 30, 2);
+            wLines.forEach((wl, li) => {
+              s.push('<text x="' + (c.x + 52) + '" y="' + (iy + li * 22) + '" font-family="' + fontHand + '" font-size="21" fill="' + ink + '">' + escXml(wl) + '</text>');
+            });
+          });
+        });
+
+        // Center Hand-Drawn Open Book (inspired by TikTok Sketchnote!)
+        const bx = 500;
+        const by = 528;
+        // Radiating burst ticks around book
+        const ticks = [[-95,-68,-112,-82],[0,-84,0,-104],[95,-68,112,-82],[-115,0,-136,0],[115,0,136,0]];
+        ticks.forEach(([x1,y1,x2,y2]) => {
+          s.push('<line x1="' + (bx+x1) + '" y1="' + (by+y1) + '" x2="' + (bx+x2) + '" y2="' + (by+y2) + '" stroke="' + ink + '" stroke-width="3" stroke-linecap="round" opacity="0.65"/>');
+        });
+        // Book pages path
+        s.push('<path d="M ' + (bx - 120) + ' ' + (by - 48) + ' Q ' + (bx - 58) + ' ' + (by - 68) + ' ' + bx + ' ' + (by - 40) + ' Q ' + (bx + 58) + ' ' + (by - 68) + ' ' + (bx + 120) + ' ' + (by - 48) + ' L ' + (bx + 132) + ' ' + (by + 58) + ' Q ' + (bx + 62) + ' ' + (by + 36) + ' ' + bx + ' ' + (by + 64) + ' Q ' + (bx - 62) + ' ' + (by + 36) + ' ' + (bx - 132) + ' ' + (by + 58) + ' Z" fill="' + (isDark ? '#1e293b' : '#ffffff') + '" stroke="' + ink + '" stroke-width="4" stroke-linejoin="round"/>');
+        s.push('<line x1="' + bx + '" y1="' + (by - 40) + '" x2="' + bx + '" y2="' + (by + 64) + '" stroke="' + ink + '" stroke-width="3" opacity="0.35"/>');
+
+        const bkLines = wrapLines(el('metaTitle').value.trim() || (isLec ? 'NOTA KULIAH' : 'MINIT RASMI'), 16, 2);
+        bkLines.forEach((bl, bi) => {
+          s.push('<text x="' + bx + '" y="' + (by - 2 + bi * 28) + '" text-anchor="middle" font-family="' + fontHand + '" font-size="28" font-weight="700" fill="' + ink + '">' + escXml(bl.toUpperCase()) + '</text>');
+        });
+        s.push('<text x="' + bx + '" y="' + (by + 44) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="' + subInk + '">NOTAMINDA · MATIS</text>');
+
+        // Footer
+        s.push('<text x="500" y="968" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="' + subInk + '">' + escXml((lh.orgName || 'NotaMinda AI') + ' · Sketchnote Visual') + '</text>');
+        svg.innerHTML = s.join('');
+      }
+
+      async function generateAiPoster() {
+        const hasApi = Boolean(state.api.apiKey || state.api.proxyUrl);
+        if (!hasApi) {
+          showToast('Sila tetapkan Kunci API Gemini atau guna versi Vercel untuk menjana Poster AI.', 'error');
+          return;
+        }
+        const btn = el('btnGenAiPoster');
+        const lbl = el('btnGenAiPosterLabel');
+        btn.disabled = true;
+        lbl.textContent = 'Sedang melukis poster AI...';
+
+        try {
+          const isLec = state.docMode === 'lecture';
+          const title = el('metaTitle').value.trim() || (isLec ? 'Nota Ceramah' : 'Minit Mesyuarat');
+          const ratio = el('aiPosterRatio').value || '9:16';
+          const mm = state.mindMap || {};
+          const pts = []
+            .concat(mm.q1 || [], mm.q2 || [], mm.q3 || [], mm.q4 || [])
+            .filter(Boolean)
+            .slice(0, 8);
+          if (!pts.length) {
+            state.decisions.forEach((d) => { if (d.agenda) pts.push(d.agenda); });
+          }
+
+          const imgPrompt =
+            'Create a vibrant, clean hand-drawn sketchnote visual summary poster on warm cream notebook paper in Bahasa Melayu. ' +
+            'Central hand-drawn open book with bold clean handwritten title: "' + title + '". ' +
+            'Radiating dashed arrows pointing to 4 neat pastel highlighted sections with simple minimalist doodle icons (no human faces). ' +
+            'Include these exact short Malay key points spelled accurately: ' + (pts.join(' | ') || title) + '. ' +
+            'Style: neat Islamic/educational graphic recording sketchnote, crisp black ink outlines, yellow/blue/green/orange marker highlights, high readability, uncluttered layout, no garbled text, no watermarks.';
+
+          let dataUrl = '';
+
+          if (state.api.proxyUrl && !state.api.apiKey) {
+            const posterEndpoint = state.api.proxyUrl.replace(/transcribe\/?$/, 'generate-poster');
+            const res = await fetch(posterEndpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ prompt: imgPrompt, aspectRatio: ratio })
+            });
+            const body = await res.json();
+            if (!res.ok) throw new Error(body.error || 'Gagal menjana poster AI (' + res.status + ')');
+            dataUrl = body.dataUrl;
+          } else {
+            const imgModels = ['gemini-nano-banana-2.1', 'gemini-3.1-flash-lite-image', 'gemini-3.1-flash-image'];
+            let lastErr = '';
+            for (const m of imgModels) {
+              const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent?key=' + encodeURIComponent(state.api.apiKey);
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: imgPrompt }] }],
+                  generationConfig: {
+                    responseModalities: ['IMAGE'],
+                    imageConfig: { aspectRatio: ratio }
+                  }
+                })
+              });
+              if (res.ok) {
+                const j = await res.json();
+                const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || [];
+                const imgPart = parts.find((pt) => pt.inlineData && pt.inlineData.data);
+                if (imgPart) {
+                  dataUrl = 'data:' + (imgPart.inlineData.mimeType || 'image/png') + ';base64,' + imgPart.inlineData.data;
+                  break;
+                }
+              } else {
+                const t = await res.text();
+                lastErr = 'Ralat Poster AI (' + res.status + '): ' + t.slice(0, 140);
+                if (res.status !== 404) break;
+              }
+            }
+            if (!dataUrl) throw new Error(lastErr || 'Penjanaan imej AI memerlukan pelan bil aktif pada Kunci API Gemini. Guna mod Sketchnote Vektor (percuma & ejaan tepat).');
+          }
+
+          state.aiPosterDataUrl = dataUrl;
+          el('aiPosterImg').src = dataUrl;
+          el('aiPosterImg').classList.remove('hidden');
+          el('aiPosterPlaceholder').classList.add('hidden');
+          showToast('Poster Ilustrasi AI berjaya dijana!', 'success');
+        } catch (err) {
+          showToast(err.message || 'Gagal menjana Poster AI.', 'error');
+        } finally {
+          btn.disabled = false;
+          lbl.textContent = 'Jana Ilustrasi AI';
+        }
       }
 
       function wrapLines(text, maxChars, maxLines) {
@@ -1248,6 +1464,7 @@
         if (Array.isArray(data.arising) && data.arising.length) state.arising = data.arising;
         if (Array.isArray(data.decisions) && data.decisions.length) state.decisions = data.decisions;
         if (data.closing) el('secClosing').value = data.closing;
+        if (data.mindMap && typeof data.mindMap === 'object') state.mindMap = data.mindMap;
         if (Array.isArray(data.attendees) && data.attendees.length && !state.attendees.length) {
           state.attendees = data.attendees.map((n) => typeof n === 'string' ? { name: n, status: 'Hadir' } : n);
           renderAttendees();
@@ -1336,16 +1553,17 @@
               : '';
 
             const isLecMode = state.docMode === 'lecture';
+            const mmRule = ' WAJIB sertakan objek "mindMap":{"q1":["frasa 1","frasa 2","frasa 3"],"q2":["frasa 1","frasa 2","frasa 3"],"q3":["frasa 1","frasa 2","frasa 3"],"q4":["frasa 1","frasa 2","frasa 3"]} di mana SETIAP frasa ialah kata kunci lengkap dan padat 2 hingga 4 patah perkataan sahaja (JANGAN tulis ayat panjang, JANGAN terpotong, JANGAN guna perkataan "Beliau/Penceramah/Kesimpulannya").';
             const promptText = isLecMode
               ? 'Anda ialah penyedia nota ceramah, kuliah dan taklimat profesional di Malaysia. ' +
                 'Analisis audio atau transkrip ceramah/kuliah (Bahasa Melayu / English / istilah Arab) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
-                '{"transcript":"transkrip penuh","chairSpeech":"ringkasan eksekutif keseluruhan ceramah dalam 3-4 ayat","confirmPrev":"objektif dan tema utama ceramah","arising":[{"item":"dalil, ayat al-Quran, hadis, petikan atau rujukan penting","status":"huraian ringkas","action":"fokus/konteks"}],"decisions":[{"agenda":"tajuk isi penting / subtopik","decision":"huraian lengkap dan jelas","action":"pengajaran / aplikasi praktikal"}],"closing":"kesimpulan dan penutup ceramah","attendees":["nama penceramah atau tetamu jika disebut"]}.' +
-                glossaryNote +
+                '{"transcript":"transkrip penuh","chairSpeech":"ringkasan eksekutif keseluruhan ceramah dalam 3-4 ayat","confirmPrev":"objektif dan tema utama ceramah","arising":[{"item":"dalil, ayat al-Quran, hadis, petikan atau rujukan penting","status":"huraian ringkas","action":"fokus/konteks"}],"decisions":[{"agenda":"tajuk isi penting / subtopik","decision":"huraian lengkap dan jelas","action":"pengajaran / aplikasi praktikal"}],"closing":"kesimpulan dan penutup ceramah","attendees":["nama penceramah atau tetamu jika disebut"],"mindMap":{"q1":["3 kata kunci ringkasan/tema"],"q2":["3 kata kunci dalil/hukum"],"q3":["3 kata kunci isi penting"],"q4":["3 kata kunci pengajaran/amalan"]}}.' +
+                mmRule + glossaryNote +
                 ' Jangan tambah teks markdown di luar JSON.'
               : 'Anda ialah setiausaha mesyuarat profesional di Malaysia. ' +
                 'Analisis audio atau transkrip mesyuarat (Bahasa Melayu / English) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
-                '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"]}.' +
-                glossaryNote +
+                '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"],"mindMap":{"q1":["3 kata kunci ucapan/fokus"],"q2":["3 kata kunci perkara berbangkit"],"q3":["3 kata kunci keputusan utama"],"q4":["3 kata kunci tindakan/PIC"]}}.' +
+                mmRule + glossaryNote +
                 ' Jangan tambah teks markdown di luar JSON.';
 
             let parsed = null;
@@ -1688,8 +1906,25 @@
 
       // ---------- PNG Export for Mind Map / Kad Story (9:16) ----------
       function downloadVisualPng() {
+        const dateVal = el('metaDate').value || todayIso;
+        if (state.visualMode === 'aiposter') {
+          if (!state.aiPosterDataUrl) {
+            showToast('Sila klik Jana Ilustrasi AI dahulu sebelum muat turun.', 'error');
+            return;
+          }
+          const a = document.createElement('a');
+          a.href = state.aiPosterDataUrl;
+          a.download = 'Poster-AI-' + dateVal + '.png';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast('Poster Ilustrasi AI berjaya dimuat turun!', 'success');
+          return;
+        }
+
         const isStory = state.visualMode === 'story';
-        const svgEl = el(isStory ? 'storySvg' : 'mindmapSvg');
+        const isSketch = state.visualMode === 'sketch';
+        const svgEl = el(isStory ? 'storySvg' : isSketch ? 'sketchSvg' : 'mindmapSvg');
         const svgData = new XMLSerializer().serializeToString(svgEl);
         const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(svgBlob);
@@ -1697,20 +1932,20 @@
         img.onload = function () {
           const canvas = document.createElement('canvas');
           canvas.width = isStory ? 1080 : 1600;
-          canvas.height = isStory ? 1920 : 1504;
+          canvas.height = isStory ? 1920 : isSketch ? 1600 : 1504;
           const ctx = canvas.getContext('2d');
-          ctx.fillStyle = isStory ? '#064e3b' : '#f8faf9';
+          ctx.fillStyle = isStory ? '#064e3b' : '#fdfbf4';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           URL.revokeObjectURL(url);
           const pngUrl = canvas.toDataURL('image/png');
           const a = document.createElement('a');
           a.href = pngUrl;
-          a.download = (isStory ? 'Story-Minit-' : 'Peta-Minda-') + (el('metaDate').value || todayIso) + '.png';
+          a.download = (isStory ? 'Story-' : isSketch ? 'Sketchnote-' : 'Peta-Minda-') + dateVal + '.png';
           document.body.appendChild(a);
           a.click();
           a.remove();
-          showToast(isStory ? 'Kad Story 9:16 (1080×1920) berjaya dimuat turun!' : 'Imej PNG peta minda berjaya dimuat turun!', 'success');
+          showToast('Imej PNG berjaya dimuat turun!', 'success');
         };
         img.src = url;
       }
@@ -1736,7 +1971,8 @@
           confirmPrev: el('secConfirmPrev').value,
           arising: state.arising.slice(),
           decisions: state.decisions.slice(),
-          closing: el('secClosing').value
+          closing: el('secClosing').value,
+          mindMap: state.mindMap
         };
       }
 
@@ -1757,6 +1993,7 @@
         state.arising = Array.isArray(rec.arising) && rec.arising.length ? rec.arising.slice() : [{ item: '', status: '', action: '' }];
         state.decisions = Array.isArray(rec.decisions) && rec.decisions.length ? rec.decisions.slice() : [{ agenda: '', decision: '', action: '' }];
         el('secClosing').value = rec.closing || '';
+        state.mindMap = rec.mindMap || null;
 
         updateWordCount();
         renderAttendees();
@@ -1849,6 +2086,7 @@
         state.attendees = [];
         state.arising = [{ item: '', status: '', action: '' }];
         state.decisions = [{ agenda: '', decision: '', action: '' }];
+        state.mindMap = null;
         state.audioBlob = null;
         el('audioPlayerWrap').classList.add('hidden');
         el('transcriptBox').value = '';
@@ -1909,16 +2147,17 @@
 
       function setVisualMode(mode) {
         state.visualMode = mode;
-        const isStory = mode === 'story';
-        el('mindmapContainer').classList.toggle('hidden', isStory);
-        el('storyContainer').classList.toggle('hidden', !isStory);
-        el('btnModeMindmap').className = isStory
-          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition'
-          : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-emerald-900 shadow-xs transition';
-        el('btnModeStory').className = isStory
-          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-emerald-900 shadow-xs transition'
-          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
-        renderStoryCard();
+        const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-emerald-900 shadow-xs transition';
+        const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        el('mindmapContainer').classList.toggle('hidden', mode !== 'mindmap');
+        el('sketchContainer').classList.toggle('hidden', mode !== 'sketch');
+        el('storyContainer').classList.toggle('hidden', mode !== 'story');
+        el('aiPosterContainer').classList.toggle('hidden', mode !== 'aiposter');
+        el('btnModeMindmap').className = mode === 'mindmap' ? activeCls : idleCls;
+        el('btnModeSketch').className = mode === 'sketch' ? activeCls : idleCls;
+        el('btnModeStory').className = mode === 'story' ? activeCls : idleCls;
+        el('btnModeAiPoster').className = mode === 'aiposter' ? activeCls : idleCls;
+        renderMindMap();
       }
 
       function setDocMode(mode) {
@@ -1961,7 +2200,10 @@
       el('btnDocModeLecture').addEventListener('click', () => setDocMode('lecture'));
 
       el('btnModeMindmap').addEventListener('click', () => setVisualMode('mindmap'));
+      el('btnModeSketch').addEventListener('click', () => setVisualMode('sketch'));
       el('btnModeStory').addEventListener('click', () => setVisualMode('story'));
+      el('btnModeAiPoster').addEventListener('click', () => setVisualMode('aiposter'));
+      el('btnGenAiPoster').addEventListener('click', generateAiPoster);
       el('visualThemeSelect').addEventListener('change', (e) => {
         state.visualTheme = e.target.value;
         renderMindMap();
