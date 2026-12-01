@@ -570,18 +570,23 @@
       const state = {
         currentId: 'mt_' + Date.now(),
         letterhead: safeGet('nm_letterhead', {
-          orgName: '',
-          orgAddress: '',
-          orgContact: '',
+          orgName: 'MAAHAD TAHFIZ INTEGRASI SAINS MADINATUL HUFFAZ',
+          orgAddress: 'Maahad Tahfiz Integrasi Madinatul Huffaz Lot 1562, Jalan 1/10 Kg. Lembah Melewar, 68100 Gombak, Kuala Lumpur',
+          orgContact: '+60 3-6178 2836 | admin@madinatulhuffaz.edu.my',
           logoDataUrl: '',
-          glossary: ''
+          glossary: 'Madinatul Huffaz, MATIS, Maahad Tahfiz Integrasi Sains, Dewan Syahadah'
         }),
         api: (function () {
+          const host = (window.location && window.location.hostname) || '';
+          const isServerHosted = Boolean(host && !host.endsWith('github.io') && host !== 'localhost' && host !== '127.0.0.1' && window.location.protocol === 'https:');
           const saved = safeGet('nm_api_cfg', {
             apiKey: '',
-            proxyUrl: '',
+            proxyUrl: isServerHosted ? '/api/transcribe' : '',
             model: 'gemini-3.5-flash-lite'
           });
+          if (!saved.apiKey && !saved.proxyUrl && isServerHosted) {
+            saved.proxyUrl = '/api/transcribe';
+          }
           if (!saved.model || saved.model === 'gemini-2.5-flash') saved.model = 'gemini-3.5-flash-lite';
           if (saved.model === 'gemini-2.5-pro') saved.model = 'gemini-3.8-flash';
           return saved;
@@ -640,11 +645,14 @@
       }
 
       function renderApiIndicator() {
+        const hasProxy = Boolean(state.api.proxyUrl && !state.api.apiKey);
         const ready = Boolean(state.api.apiKey || state.api.proxyUrl);
         el('apiDot').className = 'w-2 h-2 rounded-full ' + (ready ? 'bg-emerald-500' : 'bg-amber-500');
-        el('aiHintText').textContent = ready
-          ? 'Sambungan Gemini AI aktif. Menyokong transkrip audio .m4a & penjanaan minit automatik.'
-          : 'Mod tempatan aktif untuk teks transkrip. Tetapkan API AI di atas untuk transkrip fail .m4a automatik.';
+        el('aiHintText').textContent = hasProxy
+          ? 'AI Pelayan MATIS aktif — semua staf boleh terus guna tanpa perlu masukkan Kunci API.'
+          : ready
+            ? 'Sambungan Gemini AI aktif. Menyokong transkrip audio .m4a & penjanaan minit automatik.'
+            : 'Mod tempatan aktif untuk teks transkrip. Tetapkan API AI di atas untuk transkrip fail .m4a automatik.';
       }
 
       // ---------- Attendees Rendering ----------
@@ -1195,7 +1203,10 @@
 
             let parsed = null;
 
-            if (state.api.proxyUrl) {
+            if (state.api.proxyUrl && !state.api.apiKey) {
+              if (hasAudio && state.audioBlob.size > 3.2 * 1024 * 1024) {
+                throw new Error('Saiz audio (' + (state.audioBlob.size / (1024 * 1024)).toFixed(1) + ' MB) melebihi had 3.2 MB pelayan percuma Vercel. Sila muat naik rakaman lebih ringkas/mampat atau gunakan rakaman mikrofon langsung.');
+              }
               const payload = {
                 transcript: text,
                 language: el('langSelect').value,
@@ -1211,7 +1222,10 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
               });
-              if (!res.ok) throw new Error('Proksi pelayan memulangkan ralat ' + res.status);
+              if (!res.ok) {
+                const errBody = await res.text();
+                throw new Error('Ralat pelayan (' + res.status + '): ' + errBody.slice(0, 140));
+              }
               parsed = await res.json();
             } else {
               const parts = [{ text: promptText }];

@@ -1,7 +1,7 @@
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: '25mb'
+      sizeLimit: '4.5mb'
     }
   }
 };
@@ -13,15 +13,28 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: 'GEMINI_API_KEY belum ditetapkan pada pelayan.' });
+    return res.status(500).json({ error: 'GEMINI_API_KEY belum ditetapkan pada Environment Variables Vercel.' });
   }
 
   try {
-    const { transcript, audioBase64, mimeType, model = 'gemini-3.5-flash-lite' } = req.body || {};
+    const {
+      transcript = '',
+      audioBase64 = '',
+      mimeType = 'audio/mp4',
+      model = 'gemini-3.5-flash-lite',
+      glossary = ''
+    } = req.body || {};
+
+    const glossaryNote = glossary
+      ? ` KONTEKS & KAMUS NAMA KHAS (WAJIB gunakan ejaan tepat ini jika disebut atau bunyinya hampir sama dalam audio): ${glossary}.`
+      : '';
+
     const promptText =
       'Anda ialah setiausaha mesyuarat profesional di Malaysia. ' +
       'Analisis audio atau transkrip mesyuarat (Bahasa Melayu / English) ini dan pulangkan JSON SAHAJA mengikut skema berikut: ' +
-      '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"]}.';
+      '{"transcript":"transkrip penuh","chairSpeech":"ringkasan 1.0 ucapan pengerusi","confirmPrev":"2.0 pengesahan minit lalu","arising":[{"item":"","status":"","action":""}],"decisions":[{"agenda":"","decision":"","action":"PIC & Tarikh"}],"closing":"5.0 hal-hal lain & penangguhan","attendees":["nama jika disebut"]}.' +
+      glossaryNote +
+      ' Jangan tambah teks markdown di luar JSON.';
 
     const parts = [{ text: promptText }];
     if (transcript) parts.push({ text: 'TRANSKRIP SEDIA ADA:\n' + transcript });
@@ -34,22 +47,38 @@ export default async function handler(req, res) {
       });
     }
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const upstream = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: { responseMimeType: 'application/json' }
-      })
-    });
+    const fallbackModels = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];
+    const tryOrder = [model, ...fallbackModels.filter((m) => m !== model)];
 
-    if (!upstream.ok) {
-      const errText = await upstream.text();
-      return res.status(upstream.status).json({ error: errText });
+    let data = null;
+    let lastStatus = 500;
+    let lastErr = 'Gagal menghubungi API Gemini.';
+
+    for (const m of tryOrder) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const upstream = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+
+      if (upstream.ok) {
+        data = await upstream.json();
+        break;
+      }
+
+      lastStatus = upstream.status;
+      lastErr = await upstream.text();
+      if (upstream.status !== 404) break;
     }
 
-    const data = await upstream.json();
+    if (!data) {
+      return res.status(lastStatus).json({ error: lastErr.slice(0, 200) });
+    }
+
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
     const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
     return res.status(200).json(JSON.parse(cleaned));
